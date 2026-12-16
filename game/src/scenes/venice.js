@@ -1,5 +1,6 @@
 // Plate 10: Venetian Vaporetto Dock — 12 Ligne Claire anomalies (Venetian ochre, teal lagoon, striped mooring poles).
 
+import { drawMasonryWall, drawOceanBands } from '../atelierArt.js';
 import {
   celShadow,
   celSky,
@@ -20,11 +21,11 @@ export const veniceScene = {
   tier: 'expert',
   baseTimeSec: 185,
   differences: [
-    { id: 'vn-sign', x: 162, y: 158, r: 28, type: 'type', label: 'Misspelled RIALTO sign', regionHint: 'ochre palazzo shopfront header' },
-    { id: 'vn-mask', x: 96, y: 244, r: 25, type: 'color', label: 'Crimson replaces gold mask', regionHint: 'left carnival mask display window' },
-    { id: 'vn-pole', x: 356, y: 318, r: 24, type: 'color', label: 'Blue stripes on mooring pole', regionHint: 'center lagoon mooring post' },
+    { id: 'vn-sign', x: 162, y: 158, r: 28, hitBox: [72, 142, 180, 30], type: 'type', label: 'Misspelled RIALTO sign', regionHint: 'ochre palazzo shopfront header' },
+    { id: 'vn-mask', x: 96, y: 244, r: 26, type: 'color', label: 'Crimson replaces gold mask', regionHint: 'left carnival mask display window' },
+    { id: 'vn-pole', x: 356, y: 318, r: 24, hitBox: [344, 252, 24, 130], type: 'color', label: 'Blue stripes on mooring pole', regionHint: 'center lagoon mooring post' },
     { id: 'vn-clock', x: 224, y: 86, r: 23, type: 'time', label: 'Palazzo clock set to 11:20', regionHint: 'upper-center campanile facade' },
-    { id: 'vn-canopy', x: 472, y: 254, r: 28, type: 'color', label: 'Green replaces cream boat roof', regionHint: 'docked vaporetto waterbus' },
+    { id: 'vn-canopy', x: 472, y: 256, r: 28, hitBox: [402, 244, 142, 26], type: 'color', label: 'Green replaces cream boat roof', regionHint: 'docked vaporetto waterbus' },
     { id: 'vn-boatnum', x: 472, y: 314, r: 24, type: 'type', label: 'Line 02 reads Line 20', regionHint: 'side hull of vaporetto' },
     { id: 'vn-shutter', x: 64, y: 102, r: 24, type: 'color', label: 'Terracotta window shutters', regionHint: 'upper-left palazzo window' },
     { id: 'vn-cup', x: 176, y: 374, r: 22, type: 'omission', label: 'Missing espresso cup on table', regionHint: 'dockside terrace cafe table' },
@@ -46,20 +47,10 @@ export const veniceScene = {
     }
 
     // Teal Venetian Lagoon Water (drawn behind palazzo & quay!)
-    inkRect(ctx, 0, 228, 600, 252, 0, '#1e6e78', 1.5);
-    ctx.strokeStyle = '#7ad4d8';
-    ctx.lineWidth = 1.6;
-    for (let i = 0; i < 16; i++) {
-      const rx = 310 + ((i * 59) % 260);
-      const ry = 248 + (i % 7) * 30;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx + 28, ry);
-      ctx.stroke();
-    }
+    drawOceanBands(ctx, 0, 228, 600, 252, '#247f8a', '#1c6973', '#145059', '#8ce0e3');
 
     // Venetian Ochre Palazzo Facade (Left-Center) (vn-shutter + vn-clock + vn-sign + vn-mask + vn-lantern)
-    inkRect(ctx, 18, 42, 286, 266, 0, '#e39e56', 2);
+    drawMasonryWall(ctx, 18, 42, 286, 266, '#e39e56', '#d48d46', 9, 8);
     inkRect(ctx, 18, 42, 286, 14, 0, '#b85c3c', 1.7);
     // Upper left shuttered window (vn-shutter)
     const shutCol = diff('vn-shutter') ? '#b84b36' : '#2e6b5e';

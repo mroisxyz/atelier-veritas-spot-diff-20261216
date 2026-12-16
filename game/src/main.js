@@ -203,8 +203,38 @@ function applyShotPreview(state, hud) {
     activateVeritasSeal(state);
   }
 
-  state.particles = [];
-  state.floatingTexts = [];
+  if (params.get('burst') === '1' && foundCount > 0) {
+    const lastD = diffs[foundCount - 1];
+    const lastEntry = state.foundLog[state.foundLog.length - 1];
+    state.particles = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18 + 0.12;
+      const dist = 22 + (i % 3) * 11;
+      state.particles.push({
+        x: lastD.x + Math.cos(a) * dist,
+        y: lastD.y + Math.sin(a) * dist,
+        vx: 0,
+        vy: 0,
+        size: 2.6 + (i % 3) * 1.1,
+        color: i % 2 === 0 ? '#ffd76e' : '#ff6a5c',
+        age: 0.14,
+        maxAge: 0.85,
+      });
+    }
+    state.floatingTexts = [
+      {
+        x: lastD.x,
+        y: lastD.y - 32,
+        text: `+${lastEntry ? lastEntry.pts : 285}  ×${state.streak}`,
+        color: '#ffe48f',
+        age: 0.12,
+        maxAge: 1.35,
+      },
+    ];
+  } else {
+    state.particles = [];
+    state.floatingTexts = [];
+  }
 
   if (params.has('time')) {
     state.timeRemaining = Math.max(1, Number(params.get('time')));

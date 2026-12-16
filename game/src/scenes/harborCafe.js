@@ -1,6 +1,10 @@
 // Plate 3: Harbor Lantern Cafe — 12 Ligne Claire anomalies (zero pixel-bleed hitboxes).
 
 import {
+  drawOceanBands,
+  drawPerspectiveFloor,
+} from '../atelierArt.js';
+import {
   celShadow,
   celSky,
   drawFoliage,
@@ -20,7 +24,7 @@ export const harborCafeScene = {
   tier: 'warmup',
   baseTimeSec: 175,
   differences: [
-    { id: 'hc-awning', x: 150, y: 40, r: 26, type: 'color', label: 'Cobalt awning stripe', regionHint: 'top-left striped canopy' },
+    { id: 'hc-awning', x: 193, y: 38, r: 26, hitBox: [170, 0, 46, 80], type: 'color', label: 'Cobalt awning stripe', regionHint: 'top-left striped canopy' },
     { id: 'hc-lantern', x: 344, y: 112, r: 24, type: 'color', label: 'Mint glass lantern', regionHint: 'third hanging string lantern' },
     { id: 'hc-lighthouse', x: 493, y: 176, r: 26, type: 'color', label: 'Cobalt lighthouse band', regionHint: 'distant coastal lighthouse' },
     { id: 'hc-pennant', x: 212, y: 186, r: 23, type: 'color', label: 'Gold sailboat pennant', regionHint: 'sailboat masthead' },
@@ -44,18 +48,8 @@ export const harborCafeScene = {
     inkRect(ctx, 486, 174, 14, 11, 0, diff('hc-lighthouse') ? '#2b6cb8' : '#d14338', 1.3);
     inkRect(ctx, 486, 148, 14, 11, 2, '#d14338', 1.5);
 
-    // Calm Harbor Sea
-    inkRect(ctx, 0, 222, 600, 92, 0, '#234066', 0);
-    ctx.strokeStyle = 'rgba(248, 206, 142, 0.32)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 14; i++) {
-      const rx = 26 + ((i * 79) % 530);
-      const ry = 232 + (i % 5) * 14;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx + 28, ry);
-      ctx.stroke();
-    }
+    // Calm Harbor Sea with layered graphic waves
+    drawOceanBands(ctx, 0, 222, 600, 92, '#284a75', '#1d3960', '#162b4a', 'rgba(248, 206, 142, 0.4)');
 
     // Anchored Sailboat (hc-pennant + hc-sailnum)
     inkPoly(ctx, [[162, 254], [248, 254], [234, 270], [174, 270]], '#f2ead9', 1.7);
@@ -83,7 +77,7 @@ export const harborCafeScene = {
     }
 
     // Stone Terrace & Balustrade
-    inkRect(ctx, 0, 310, 600, 170, 0, '#c4a27e', 1.5);
+    drawPerspectiveFloor(ctx, 0, 310, 600, 170, '#c8a682', '#b08962', 5, 9);
     inkRect(ctx, 0, 296, 600, 14, 2, '#dfd2bc', 1.8);
     for (let x = 22; x < 600; x += 38) inkRect(ctx, x, 310, 14, 32, 3, '#cbbfa6', 1.5);
     inkRect(ctx, 0, 340, 600, 12, 0, '#b5a387', 1.6);

@@ -1,5 +1,6 @@
 // Plate 9: Art Nouveau Metro Entrance — 12 Ligne Claire anomalies (Verdigris iron, amber globes, kiosk posters).
 
+import { drawMasonryWall, drawPerspectiveFloor } from '../atelierArt.js';
 import {
   celShadow,
   celSky,
@@ -26,7 +27,7 @@ export const metroScene = {
     { id: 'mt-clock', x: 300, y: 214, r: 23, type: 'time', label: 'Station clock set to 5:05', regionHint: 'hanging brass metro clock' },
     { id: 'mt-hat', x: 218, y: 316, r: 24, type: 'color', label: 'Crimson commuter bowler hat', regionHint: 'gentleman commuter on stairs' },
     { id: 'mt-paper', x: 242, y: 368, r: 22, type: 'omission', label: 'Missing folded newspaper', regionHint: 'commuter right hand' },
-    { id: 'mt-poster', x: 76, y: 292, r: 26, type: 'color', label: 'Cobalt replaces coral poster', regionHint: 'left Paris newsstand kiosk' },
+    { id: 'mt-poster', x: 76, y: 292, r: 26, hitBox: [42, 246, 68, 90], type: 'color', label: 'Cobalt replaces coral poster', regionHint: 'left Paris newsstand kiosk' },
     { id: 'mt-kiosk-top', x: 76, y: 178, r: 24, type: 'prop', label: 'Orb replaces spire finial', regionHint: 'green kiosk dome roof' },
     { id: 'mt-umbrella', x: 468, y: 356, r: 25, type: 'prop', label: 'Folded cane replaces umbrella', regionHint: 'bench beside right railing' },
     { id: 'mt-dog', x: 526, y: 406, r: 24, type: 'stowaway', label: 'Stowaway boulevard poodle', regionHint: 'lower-right cobblestone walk' },
@@ -40,7 +41,7 @@ export const metroScene = {
     halftoneBand(ctx, 0, 0, 600, 38);
 
     // Background Haussmann Limestone Facades (mt-balcony)
-    inkRect(ctx, 0, 64, 600, 240, 0, '#e6dac3', 1.8);
+    drawMasonryWall(ctx, 0, 64, 600, 240, '#e6dac3', '#d6c7ac', 8, 12);
     [60, 150, 240, 360, 470].forEach((wx, idx) => {
       inkRect(ctx, wx, 82, 44, 66, 2, '#3d5066', 1.6);
       inkRect(ctx, wx - 4, 134, 52, 16, 1, null, 1.5, '#2b3a36');
@@ -51,7 +52,7 @@ export const metroScene = {
     });
 
     // Boulevard Cobblestone Sidewalk & Metro Descent Stairs
-    inkRect(ctx, 0, 304, 600, 176, 0, '#9e9589', 1.7);
+    drawPerspectiveFloor(ctx, 0, 304, 600, 176, '#aba296', '#948a7e', 5, 10);
     inkRect(ctx, 162, 250, 276, 160, 0, '#2a3338', 1.9);
     for (let s = 0; s < 5; s++) {
       inkRect(ctx, 174 + s * 6, 344 + s * 13, 252 - s * 12, 12, 0, '#c7bfb0', 1.4);

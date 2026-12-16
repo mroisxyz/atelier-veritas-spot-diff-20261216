@@ -25,7 +25,7 @@ export const funicularScene = {
     { id: 'fn-carcol', x: 320, y: 188, r: 28, type: 'color', label: 'Cobalt replaces crimson car', regionHint: 'suspended alpine cable car' },
     { id: 'fn-carnum', x: 320, y: 222, r: 22, type: 'type', label: 'Cabin code N°7 reads N°1', regionHint: 'lower hull of cable car' },
     { id: 'fn-clock', x: 110, y: 204, r: 23, type: 'time', label: 'Chalet clock set to 9:40', regionHint: 'left timber station gable' },
-    { id: 'fn-sign', x: 110, y: 262, r: 26, type: 'type', label: 'Misspelled ALPES board', regionHint: 'station platform nameplate' },
+    { id: 'fn-sign', x: 110, y: 262, r: 28, hitBox: [56, 250, 108, 24], type: 'type', label: 'Misspelled ALPES board', regionHint: 'station platform nameplate' },
     { id: 'fn-flag', x: 174, y: 146, r: 22, type: 'color', label: 'Gold replaces red summit flag', regionHint: 'chalet roof flagpole' },
     { id: 'fn-goat', x: 486, y: 360, r: 25, type: 'stowaway', label: 'Absent cliff mountain goat', regionHint: 'lower-right snowy boulder' },
     { id: 'fn-skis', x: 48, y: 344, r: 24, type: 'prop', label: 'Snowshoes replace wooden skis', regionHint: 'left chalet wooden wall' },
@@ -99,7 +99,7 @@ export const funicularScene = {
 
     if (!diff('fn-clock')) drawClock(ctx, 110, 204, 17, 60, 0, '#e0b052', '#fff9eb');
     else drawClock(ctx, 110, 204, 17, 290, 240, '#e0b052', '#fff9eb');
-    drawSignage(ctx, 58, 252, 104, 21, diff('fn-sign') ? 'APLES 2400M' : 'ALPES 2400M', '#233b54', '#fff5de', '#e0b052', 10);
+    drawSignage(ctx, 58, 252, 104, 21, diff('fn-sign') ? 'APLES 2400M' : 'ALPES 2400M', diff('fn-sign') ? '#4f2222' : '#233b54', '#fff5de', '#e0b052', 10.5);
 
     // Chalet door & platform lamp (fn-lamp)
     inkRect(ctx, 88, 294, 44, 84, 3, '#4e2f1e', 1.8);

@@ -1,193 +1,68 @@
-// Procedural Web Audio synthesizer — celesta chimes, wax-stamp thump, brass bell seal chord, press snap, and watch tick.
+// Procedural Web Audio API foley synthesizer (zero external audio files).
 
-export class AtelierAudio {
+export class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.enabled = true;
+    this.muted = false;
   }
 
-  ensureContext() {
-    if (!this.enabled) return null;
-    if (!this.ctx && typeof window !== 'undefined') {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtor) this.ctx = new AudioCtor();
+  _ensure() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 
-  setEnabled(flag) {
-    this.enabled = Boolean(flag);
-  }
-
-  playFind(streak = 1, wagerActive = false) {
-    const ctx = this.ensureContext();
+  _tone(freq, dur, type = 'sine', gainVal = 0.08, delay = 0) {
+    const ctx = this._ensure();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    const lift = Math.min(streak - 1, 7);
-    const base = (wagerActive ? 587.33 : 523.25) * Math.pow(2, lift / 12);
-    const triad = [base, base * 1.25, base * 1.5];
-
-    triad.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = idx === 2 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.05);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.05 + 0.014);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.05 + 0.34);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.05);
-      osc.stop(now + idx * 0.05 + 0.36);
-    });
-  }
-
-  // Wax-stamp press thump when activating the Veritas Seal Wager
-  playWaxStamp() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
+    const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(145, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.2);
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gainVal, t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
   }
 
-  // Brass bell chord when completing a 3-find Gold Veritas Seal
-  playSealComplete() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.06);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.06 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.72);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.06);
-      osc.stop(now + i * 0.06 + 0.75);
-    });
+  playFind(streak = 1) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const base = scale[Math.min(streak - 1, scale.length - 1)];
+    this._tone(base, 0.22, 'triangle', 0.11, 0);
+    this._tone(base * 1.5, 0.28, 'sine', 0.08, 0.055);
   }
 
-  // Crisp press-click snap on miss or cracked seal
-  playMiss(crackedSeal = false) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = crackedSeal ? 'sawtooth' : 'square';
-    osc.frequency.setValueAtTime(crackedSeal ? 220 : 185, now);
-    osc.frequency.exponentialRampToValueAtTime(crackedSeal ? 68 : 96, now + (crackedSeal ? 0.24 : 0.13));
-    gain.gain.setValueAtTime(crackedSeal ? 0.12 : 0.075, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + (crackedSeal ? 0.26 : 0.15));
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.28);
+  playSeal() {
+    this._tone(130, 0.14, 'sine', 0.14, 0);
+    this._tone(523.25, 0.35, 'triangle', 0.09, 0.06);
+    this._tone(659.25, 0.35, 'triangle', 0.09, 0.12);
+    this._tone(783.99, 0.45, 'sine', 0.09, 0.18);
   }
 
-  playLensToggle() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(740, now);
-    osc.frequency.exponentialRampToValueAtTime(1080, now + 0.055);
-    gain.gain.setValueAtTime(0.055, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
+  playMiss() {
+    this._tone(185, 0.15, 'sawtooth', 0.07, 0);
+    this._tone(142, 0.2, 'triangle', 0.08, 0.06);
   }
 
   playHint() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [659.25, 880].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.085);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.085);
-      gain.gain.exponentialRampToValueAtTime(0.085, now + i * 0.085 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 0.4);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.085);
-      osc.stop(now + i * 0.085 + 0.42);
-    });
+    this._tone(698.46, 0.18, 'sine', 0.07, 0);
+    this._tone(1046.5, 0.28, 'sine', 0.06, 0.09);
   }
 
-  playUrgentTick(critical = false) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(critical ? 1320 : 960, now);
-    osc.frequency.exponentialRampToValueAtTime(310, now + 0.03);
-    gain.gain.setValueAtTime(critical ? 0.065 : 0.04, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.05);
+  playTick() {
+    this._tone(1120, 0.04, 'square', 0.03, 0);
   }
 
-  playClearFanfare() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.075);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.075);
-      gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.075 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.075 + 0.62);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.075);
-      osc.stop(now + i * 0.075 + 0.65);
-    });
-  }
-
-  playTimeout() {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [330, 277.18, 220].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.14);
-      gain.gain.setValueAtTime(0.09, now + i * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.34);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.14);
-      osc.stop(now + i * 0.14 + 0.36);
-    });
+  playWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this._tone(f, 0.38, 'triangle', 0.09, i * 0.085));
   }
 }

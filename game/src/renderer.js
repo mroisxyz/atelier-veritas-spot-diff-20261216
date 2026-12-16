@@ -1,463 +1,294 @@
-// 2x HiDPI Ligne Claire dual-plate renderer — editorial red-gold proof stamps, 2.25x Daylight & Ink-Proof Loupe, and Compass Hint.
+// Dual-plate canvas compositor: cached 2x HiDPI art, luminous emerald markers, sparkle bursts, compass hint & crystal 2.4x optical loupe.
 
-import { PLATE_DPR, PLATE_HEIGHT, PLATE_WIDTH, TIMING } from './config.js';
-import { getActiveDifferences, getActiveDiffIdSet, getActiveScene } from './state.js';
-import { applyLigneClairePlateFinish, buildInkProofPlate } from './textures.js';
+import { LOUPE, SCENE_H, SCENE_W } from './config.js';
+import { rrect } from './painter.js';
+import { getScene } from './state.js';
 
-export class DualPlateRenderer {
-  constructor(leftCanvas, rightCanvas) {
-    this.leftCanvas = leftCanvas;
-    this.rightCanvas = rightCanvas;
-    this.leftCanvas.width = PLATE_WIDTH * PLATE_DPR;
-    this.leftCanvas.height = PLATE_HEIGHT * PLATE_DPR;
-    this.rightCanvas.width = PLATE_WIDTH * PLATE_DPR;
-    this.rightCanvas.height = PLATE_HEIGHT * PLATE_DPR;
+export class PlateRenderer {
+  constructor(canvasA, canvasB) {
+    this.canvasA = canvasA;
+    this.canvasB = canvasB;
+    this.ctxA = canvasA.getContext('2d');
+    this.ctxB = canvasB.getContext('2d');
+    this.dpr = Math.min(2, window.devicePixelRatio || 2);
 
-    this.leftCtx = leftCanvas.getContext('2d');
-    this.rightCtx = rightCanvas.getContext('2d');
+    this.baseA = document.createElement('canvas');
+    this.baseB = document.createElement('canvas');
+    this.baseA.width = this.baseB.width = SCENE_W * this.dpr;
+    this.baseA.height = this.baseB.height = SCENE_H * this.dpr;
+    this.cachedKey = null;
 
-    this.cacheKey = null;
-    this.leftBuffer = this.createHiDpiBuffer();
-    this.rightBuffer = this.createHiDpiBuffer();
-    this.leftProofBuffer = null;
-    this.rightProofBuffer = null;
+    this._sizeCanvas(canvasA);
+    this._sizeCanvas(canvasB);
   }
 
-  createHiDpiBuffer() {
-    const c = document.createElement('canvas');
-    c.width = PLATE_WIDTH * PLATE_DPR;
-    c.height = PLATE_HEIGHT * PLATE_DPR;
-    return c;
+  _sizeCanvas(c) {
+    c.width = SCENE_W * this.dpr;
+    c.height = SCENE_H * this.dpr;
   }
 
-  ensureSceneBuffers(state) {
-    const scene = getActiveScene(state);
-    const subsetKey = state.activeDiffIds ? state.activeDiffIds.join(',') : 'ALL';
-    const nextKey = `${scene.id}:${subsetKey}`;
-    if (this.cacheKey === nextKey) return;
-    this.cacheKey = nextKey;
+  ensureSceneCache(state) {
+    const scene = getScene(state);
+    const activeIds = state.activeDiffs.map((d) => d.id).join(',');
+    const key = `${scene.id}|${activeIds}`;
+    if (this.cachedKey === key) return;
+    this.cachedKey = key;
 
-    const activeSet = getActiveDiffIdSet(state);
-    const hasDiff = (id) => activeSet.has(id);
-
-    const drawSide = (buf, altered) => {
-      const ctx = buf.getContext('2d');
-      ctx.setTransform(PLATE_DPR, 0, 0, PLATE_DPR, 0, 0);
-      ctx.clearRect(0, 0, PLATE_WIDTH, PLATE_HEIGHT);
-      scene.render(ctx, (id) => altered && hasDiff(id));
-      applyLigneClairePlateFinish(ctx, scene.plateCode);
-    };
-
-    drawSide(this.leftBuffer, false);
-    drawSide(this.rightBuffer, true);
-    this.leftProofBuffer = null;
-    this.rightProofBuffer = null;
+    const activeSet = new Set(state.activeDiffs.map((d) => d.id));
+    for (const [buf, isAltered] of [[this.baseA, false], [this.baseB, true]]) {
+      const g = buf.getContext('2d');
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      g.clearRect(0, 0, SCENE_W, SCENE_H);
+      scene.render(g, (id) => isAltered && activeSet.has(id));
+    }
   }
 
-  ensureInkProofBuffers() {
-    if (!this.leftProofBuffer) this.leftProofBuffer = buildInkProofPlate(this.leftBuffer);
-    if (!this.rightProofBuffer) this.rightProofBuffer = buildInkProofPlate(this.rightBuffer);
+  renderThumbnail(canvas, scene) {
+    const g = canvas.getContext('2d');
+    const sx = canvas.width / SCENE_W;
+    const sy = canvas.height / SCENE_H;
+    g.setTransform(sx, 0, 0, sy, 0, 0);
+    g.clearRect(0, 0, SCENE_W, SCENE_H);
+    scene.render(g, () => false);
   }
 
-  renderThumbnail(scene, targetCanvas) {
-    targetCanvas.width = 280;
-    targetCanvas.height = 128;
-    const temp = document.createElement('canvas');
-    temp.width = PLATE_WIDTH;
-    temp.height = PLATE_HEIGHT;
-    const tCtx = temp.getContext('2d');
-    scene.render(tCtx, () => false);
-    applyLigneClairePlateFinish(tCtx, '');
-
-    const ctx = targetCanvas.getContext('2d');
-    ctx.drawImage(temp, 0, 40, PLATE_WIDTH, 320, 0, 0, targetCanvas.width, targetCanvas.height);
+  draw(state, nowMs) {
+    this.ensureSceneCache(state);
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.006);
+    this._drawPanel(this.ctxA, this.baseA, state, pulse, false);
+    this._drawPanel(this.ctxB, this.baseB, state, pulse, true);
   }
 
-  render(state, timeSec) {
-    this.ensureSceneBuffers(state);
-    const loupeOn = state.screen === 'playing' && state.cursor.visible && (state.loupeActive || state.loupeRightClickHold);
-    if (loupeOn && state.inkProofMode) {
-      this.ensureInkProofBuffers();
+  _drawPanel(ctx, base, state, pulse, isRight) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, base.width, base.height);
+    ctx.drawImage(base, 0, 0);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // 1. Luminous Emerald-Mint Double-Ring Found Markers
+    for (const d of state.activeDiffs) {
+      const found = state.foundMap.get(d.id);
+      if (!found) continue;
+      this._drawFoundMarker(ctx, d, found);
     }
 
-    this.renderSinglePlate(this.leftCtx, this.leftBuffer, this.leftProofBuffer, state, 'left', timeSec, loupeOn);
-    this.renderSinglePlate(this.rightCtx, this.rightBuffer, this.rightProofBuffer, state, 'right', timeSec, loupeOn);
-  }
-
-  renderSinglePlate(ctx, buffer, proofBuffer, state, side, timeSec, loupeOn) {
-    ctx.setTransform(PLATE_DPR, 0, 0, PLATE_DPR, 0, 0);
-    ctx.clearRect(0, 0, PLATE_WIDTH, PLATE_HEIGHT);
-    ctx.drawImage(buffer, 0, 0, PLATE_WIDTH, PLATE_HEIGHT);
-
-    if (state.screen === 'paused') {
-      ctx.fillStyle = 'rgba(18, 14, 12, 0.93)';
-      ctx.fillRect(0, 0, PLATE_WIDTH, PLATE_HEIGHT);
-      ctx.fillStyle = '#e5bc68';
-      ctx.font = '700 18px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('PRESS FOLIO VEILED', PLATE_WIDTH / 2, PLATE_HEIGHT / 2);
-      return;
-    }
-
-    const diffs = getActiveDifferences(state);
-
-    // Editorial red-gold proof circles on found anomalies
-    for (const diff of diffs) {
-      if (state.foundIds.includes(diff.id)) {
-        const meta = state.foundMeta[diff.id] || { order: 1, animProgress: 1, wagered: false };
-        this.drawProofStamp(ctx, diff, meta, timeSec);
-      } else if (state.revealedMissedIds.includes(diff.id)) {
-        this.drawMissedStamp(ctx, diff, timeSec);
-      }
-    }
-
-    // Behaving brass compass hint beacon
+    // 2. Animated Golden Compass Hint Ring
     if (state.activeHint) {
-      this.drawCompassHint(ctx, state.activeHint, timeSec);
+      this._drawHintRing(ctx, state.activeHint, pulse);
     }
 
-    // Misclick marks
-    for (const mark of state.missMarks) {
-      if (mark.panelSide === side) this.drawMissCross(ctx, mark);
+    // 3. Celebratory Find Sparkle Bursts & Miss Ripples
+    for (const fx of state.effects) {
+      if (fx.kind === 'burst') this._drawBurst(ctx, fx);
+      else this._drawMiss(ctx, fx);
     }
 
-    this.drawParticles(ctx, state.particles);
-    this.drawFloatingTexts(ctx, state.floatingTexts);
-
-    // Synchronized ghost reticle or Dual-Mode 2.25x Brass Proofing Loupe
-    if (state.screen === 'playing' && state.cursor.visible) {
-      if (loupeOn) {
-        const lensSource = state.inkProofMode && proofBuffer ? proofBuffer : buffer;
-        this.drawBrassLoupe(
-          ctx,
-          lensSource,
-          state.cursor.x,
-          state.cursor.y,
-          side === state.cursor.activePanel,
-          state.inkProofMode,
-          side === 'right' ? state.loupeCallout : null
-        );
-      } else {
-        this.drawSyncReticle(ctx, state.cursor.x, state.cursor.y, side === state.cursor.activePanel, state.cursor.viaKeyboard);
-      }
+    // 4. Synchronized 2.4x Crystal Optical Glass Loupe
+    if (state.loupeActive && state.cursor.active) {
+      this._drawOpticalLoupe(ctx, base, state.cursor.x, state.cursor.y, isRight, state.loupeLabel);
+    } else if (state.cursor.active && state.status === 'playing' && !state.atlasOpen) {
+      this._drawCrosshair(ctx, state.cursor.x, state.cursor.y);
     }
   }
 
-  drawProofStamp(ctx, diff, meta, timeSec) {
-    const p = meta.animProgress;
-    const ease = 1 - Math.pow(1 - p, 3);
-    const radius = Math.max(20, diff.r + 2);
-    const pulse = 1 + Math.sin(timeSec * 3.2 + meta.order) * 0.025;
-    const primaryStroke = meta.wagered ? '#ffcf54' : '#eb5246';
-    const innerStroke = meta.wagered ? '#ff594d' : '#f4cf7a';
-
+  _drawFoundMarker(ctx, diff, found) {
+    const r = Math.max(21, Math.min(28, diff.r || 24));
     ctx.save();
-    ctx.translate(diff.x, diff.y);
-
-    // Subtle luminous proof wash
-    ctx.fillStyle = meta.wagered ? 'rgba(255, 207, 84, 0.16)' : 'rgba(235, 82, 70, 0.13)';
+    // Soft luminous emerald aura
+    ctx.shadowColor = found.wagered ? 'rgba(246, 204, 96, 0.72)' : 'rgba(66, 240, 174, 0.65)';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = found.wagered ? '#f6cc60' : '#4ef2b0';
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * ease, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp dark ink casing for high legibility on any palette
-    ctx.strokeStyle = 'rgba(20, 14, 12, 0.82)';
-    ctx.lineWidth = 5.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * pulse, -Math.PI * 0.65, -Math.PI * 0.65 + Math.PI * 2 * ease);
+    ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Editorial vermilion-or-gold proof ink ring
-    ctx.strokeStyle = primaryStroke;
-    ctx.lineWidth = 2.8;
+    // Inner crisp highlight ring
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * pulse, -Math.PI * 0.65, -Math.PI * 0.65 + Math.PI * 2 * ease);
+    ctx.arc(diff.x, diff.y, r - 3.5, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Delicate inner registration arc
-    if (ease > 0.4) {
-      ctx.strokeStyle = innerStroke;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.arc(0, 0, (radius - 3.6) * pulse, -Math.PI * 0.35, -Math.PI * 0.35 + Math.PI * 1.8 * ease);
-      ctx.stroke();
-    }
-
-    // Crisp numbered proof pip (#1, #2...)
-    if (ease > 0.65) {
-      const bx = radius * 0.74;
-      const by = -radius * 0.74;
-      ctx.fillStyle = meta.wagered ? '#6e1e18' : '#1b1411';
-      ctx.beginPath();
-      ctx.arc(bx, by, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = innerStroke;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.fillStyle = '#fff5e0';
-      ctx.font = '800 9px Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`#${meta.order}`, bx, by + 0.5);
-    }
+    // Numbered archival badge pill
+    const bx = diff.x + r * 0.72;
+    const by = diff.y - r * 0.72;
+    ctx.fillStyle = '#121816';
+    ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = found.wagered ? '#f6cc60' : '#4ef2b0';
+    ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff9ea';
+    ctx.font = '800 9.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(found.order), bx, by + 0.5);
     ctx.restore();
   }
 
-  drawMissedStamp(ctx, diff, timeSec) {
-    const r = Math.max(21, diff.r + 3);
+  _drawHintRing(ctx, hint, pulse) {
+    const r = 34 + pulse * 4;
     ctx.save();
-    ctx.translate(diff.x, diff.y);
-    ctx.rotate(timeSec * 0.35);
-    ctx.strokeStyle = 'rgba(18, 12, 10, 0.78)';
-    ctx.lineWidth = 5;
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#ff6d61';
+    ctx.strokeStyle = 'rgba(245, 206, 102, 0.92)';
     ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  drawCompassHint(ctx, hint, timeSec) {
-    const fadeOut = Math.min(1, (hint.maxAge - hint.age) / 1.2);
-    const fadeIn = Math.min(1, hint.age / 0.3);
-    const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
-    const wave = (timeSec * 0.85) % 1;
-
-    ctx.save();
-    ctx.translate(hint.x, hint.y);
-    ctx.globalAlpha = alpha;
-
-    ctx.fillStyle = 'rgba(245, 198, 92, 0.16)';
-    ctx.beginPath();
-    ctx.arc(0, 0, hint.radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = `rgba(255, 224, 140, ${(1 - wave) * 0.85})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, hint.radius * (0.32 + wave * 0.72), 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.rotate(timeSec * 0.65);
-    ctx.strokeStyle = 'rgba(20, 14, 8, 0.8)';
-    ctx.lineWidth = 5;
-    ctx.setLineDash([12, 7]);
-    ctx.beginPath();
-    ctx.arc(0, 0, hint.radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffd573';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, hint.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(hint.x, hint.y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
 
+    // Compass cardinal ticks
+    ctx.strokeStyle = '#ffdf84'; ctx.lineWidth = 1.8;
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
-      ctx.strokeStyle = '#fff0bf';
-      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * (hint.radius - 7), Math.sin(a) * (hint.radius - 7));
-      ctx.lineTo(Math.cos(a) * (hint.radius + 7), Math.sin(a) * (hint.radius + 7));
+      ctx.moveTo(hint.x + Math.cos(a) * (r - 6), hint.y + Math.sin(a) * (r - 6));
+      ctx.lineTo(hint.x + Math.cos(a) * (r + 7), hint.y + Math.sin(a) * (r + 7));
       ctx.stroke();
     }
-    ctx.restore();
 
-    ctx.fillStyle = 'rgba(22, 16, 10, 0.9)';
-    ctx.strokeStyle = '#f2c86b';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.roundRect(-42, -hint.radius - 22, 84, 17, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffe59c';
-    ctx.font = '800 9px Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('COMPASS HINT', 0, -hint.radius - 13.5);
+    // Floating HINT ZONE pill
+    const py = hint.y - r - 22 > 14 ? hint.y - r - 20 : hint.y + r + 8;
+    rrect(ctx, hint.x - 36, py, 72, 16, 8);
+    ctx.fillStyle = 'rgba(24, 18, 12, 0.9)'; ctx.fill();
+    ctx.strokeStyle = '#f2c85b'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#ffe599';
+    ctx.font = '800 8.5px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('HINT ZONE', hint.x, py + 8.5);
     ctx.restore();
   }
 
-  drawMissCross(ctx, mark) {
-    const t = mark.age / mark.maxAge;
-    const alpha = Math.max(0, 1 - t);
-    const sz = 10 + t * 5;
+  _drawBurst(ctx, fx) {
+    const t = Math.min(1, fx.age / fx.dur);
+    const alpha = Math.max(0, 1 - t * 0.9);
     ctx.save();
-    ctx.translate(mark.x, mark.y);
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = 'rgba(18, 10, 8, 0.82)';
-    ctx.lineWidth = 5.2;
-    ctx.lineCap = 'round';
+    // Expanding emerald-gold shockwave ring
+    ctx.strokeStyle = `rgba(92, 245, 182, ${alpha * 0.85})`;
+    ctx.lineWidth = 2.5 * (1 - t * 0.5);
     ctx.beginPath();
-    ctx.moveTo(-sz, -sz);
-    ctx.lineTo(sz, sz);
-    ctx.moveTo(sz, -sz);
-    ctx.lineTo(-sz, sz);
+    ctx.arc(fx.x, fx.y, 22 + t * 26, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = '#ff6157';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    ctx.restore();
-  }
 
-  drawParticles(ctx, particles) {
-    ctx.save();
-    for (const p of particles) {
-      const alpha = Math.max(0, 1 - p.age / p.maxAge);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.6 + alpha * 0.5), 0, Math.PI * 2);
-      ctx.fill();
+    // 8 radiant golden-mint sparkle motes
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + 0.35;
+      const dist = 20 + t * 24;
+      const px = fx.x + Math.cos(a) * dist;
+      const py = fx.y + Math.sin(a) * dist;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(255, 224, 118, ${alpha})` : `rgba(92, 245, 182, ${alpha})`;
+      ctx.beginPath(); ctx.arc(px, py, 3.2 * (1 - t * 0.6), 0, Math.PI * 2); ctx.fill();
     }
+
+    // Crisp floating score & streak callout above marker
+    const ty = fx.y - 34 - t * 14;
+    ctx.globalAlpha = Math.min(1, alpha * 1.25);
+    rrect(ctx, fx.x - 42, ty - 11, 84, 20, 10);
+    ctx.fillStyle = 'rgba(16, 22, 18, 0.9)'; ctx.fill();
+    ctx.strokeStyle = '#56f0b2'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.font = '800 10.5px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe592';
+    ctx.fillText(`${fx.text}  ${fx.sub}`, fx.x, ty - 0.5);
     ctx.restore();
   }
 
-  drawFloatingTexts(ctx, texts) {
+  _drawMiss(ctx, fx) {
+    const t = Math.min(1, fx.age / fx.dur);
+    const alpha = 1 - t;
     ctx.save();
-    ctx.font = '800 12.5px Consolas, monospace';
+    ctx.strokeStyle = `rgba(242, 92, 84, ${alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(fx.x, fx.y, 10 + t * 18, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(fx.x - 7, fx.y - 7); ctx.lineTo(fx.x + 7, fx.y + 7);
+    ctx.moveTo(fx.x + 7, fx.y - 7); ctx.lineTo(fx.x - 7, fx.y + 7);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255, 152, 146, ${alpha})`;
+    ctx.font = '800 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    for (const ft of texts) {
-      const alpha = Math.max(0, 1 - ft.age / ft.maxAge);
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = 3.8;
-      ctx.strokeStyle = 'rgba(15, 11, 8, 0.9)';
-      ctx.strokeText(ft.text, ft.x, ft.y);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
-    }
+    ctx.fillText(fx.text, fx.x, fx.y - 16 - t * 10);
     ctx.restore();
   }
 
-  drawSyncReticle(ctx, x, y, isPrimary, isKeyboard) {
-    ctx.save();
-    ctx.translate(x, y);
-    const radius = isKeyboard ? 14 : 11;
-    const color = isPrimary ? '#f7dfa2' : '#ff8a7a';
-
-    ctx.strokeStyle = 'rgba(16, 10, 8, 0.72)';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-radius - 5, 0);
-    ctx.lineTo(-radius + 3, 0);
-    ctx.moveTo(radius - 3, 0);
-    ctx.lineTo(radius + 5, 0);
-    ctx.moveTo(0, -radius - 5);
-    ctx.lineTo(0, -radius + 3);
-    ctx.moveTo(0, radius - 3);
-    ctx.lineTo(0, radius + 5);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  drawBrassLoupe(ctx, hiDpiSource, x, y, isPrimary, inkProofMode, calloutText) {
-    const r = TIMING.loupeRadius;
-    const zoom = TIMING.loupeZoom;
-    const srcHalf = (r / zoom) * PLATE_DPR;
-    const sx = x * PLATE_DPR - srcHalf;
-    const sy = y * PLATE_DPR - srcHalf;
+  _drawOpticalLoupe(ctx, base, cx, cy, isRight, label) {
+    const r = LOUPE.radius;
+    const zoom = LOUPE.zoom;
+    const lx = Math.max(r + 10, Math.min(SCENE_W - r - 10, cx));
+    const ly = Math.max(r + 10, Math.min(SCENE_H - r - 18, cy));
 
     ctx.save();
-    // Graphic drop shadow
-    ctx.fillStyle = 'rgba(10, 7, 5, 0.5)';
-    ctx.beginPath();
-    ctx.arc(x + 4, y + 6, r + 5, 0, Math.PI * 2);
-    ctx.fill();
+    // Soft shadow under brass lens rim
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(lx, ly, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#141210'; ctx.fill();
+    ctx.shadowBlur = 0;
 
-    // Clipped 2.25x lens interior (from 2x HiDPI buffer -> razor crisp!)
+    // Magnified crystal-clear optical glass interior
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.clip();
+    ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.clip();
+    const srcW = (r * 2) / zoom;
+    const sx = (cx - srcW / 2) * this.dpr;
+    const sy = (cy - srcW / 2) * this.dpr;
+    ctx.drawImage(base, sx, sy, srcW * this.dpr, srcW * this.dpr, lx - r, ly - r, r * 2, r * 2);
 
-    ctx.fillStyle = inkProofMode ? '#102438' : '#18130f';
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.drawImage(hiDpiSource, sx, sy, srcHalf * 2, srcHalf * 2, x - r, y - r, r * 2, r * 2);
+    // Subtle glass rim reflection & optical warmth
+    const gl = ctx.createRadialGradient(lx - r * 0.3, ly - r * 0.35, 4, lx, ly, r);
+    gl.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    gl.addColorStop(0.7, 'rgba(255, 255, 255, 0)');
+    gl.addColorStop(1, 'rgba(10, 18, 28, 0.22)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
 
-    // Registration crosshair inside lens
-    ctx.strokeStyle = inkProofMode ? 'rgba(128, 236, 255, 0.78)' : 'rgba(247, 219, 146, 0.65)';
-    ctx.lineWidth = 1.1;
+    // Fine precision reticle crosshair
+    ctx.strokeStyle = 'rgba(255, 232, 166, 0.65)'; ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(x - 12, y);
-    ctx.lineTo(x + 12, y);
-    ctx.moveTo(x, y - 12);
-    ctx.lineTo(x, y + 12);
-    ctx.stroke();
-
-    // Subtle glass specular arc
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(x, y, r - 6, Math.PI * 1.12, Math.PI * 1.48);
+    ctx.moveTo(lx - 11, ly); ctx.lineTo(lx + 11, ly);
+    ctx.moveTo(lx, ly - 11); ctx.lineTo(lx, ly + 11);
     ctx.stroke();
     ctx.restore();
 
-    // Heavy ink + brass/cyan registration collar
-    ctx.strokeStyle = '#18120e';
-    ctx.lineWidth = 7.2;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = inkProofMode ? '#6ce4ff' : isPrimary ? '#f2cf88' : '#f07f6a';
+    // Machined Emerald / Gold Brass Rim
+    ctx.strokeStyle = isRight ? '#f2cc6e' : '#58f0b4';
     ctx.lineWidth = 3.4;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Bottom collar pill
-    const badgeLabel = inkProofMode ? 'INK-PROOF · 2.25×' : 'DAYLIGHT · 2.25×';
-    const bw = inkProofMode ? 114 : 106;
-    ctx.fillStyle = inkProofMode ? '#0e2436' : '#1d1610';
-    ctx.strokeStyle = inkProofMode ? '#6ce4ff' : '#e5be70';
+    ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(20, 14, 10, 0.85)';
     ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(x - bw / 2, y + r - 8, bw, 17, 8);
-    ctx.fill();
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx, ly, r + 3, 0, Math.PI * 2); ctx.stroke();
 
-    ctx.fillStyle = inkProofMode ? '#ccf6ff' : '#f7ebd4';
-    ctx.font = '800 9px Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(badgeLabel, x, y + r + 0.5);
+    // Bottom magnification pill
+    rrect(ctx, lx - 34, ly + r - 8, 68, 17, 8);
+    ctx.fillStyle = 'rgba(16, 14, 12, 0.92)'; ctx.fill();
+    ctx.strokeStyle = isRight ? '#f2cc6e' : '#58f0b4'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#fff5dc';
+    ctx.font = '800 9px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${zoom.toFixed(1)}× LOUPE`, lx, ly + r + 1);
 
-    // Optional compact editorial proof callout pill above loupe
-    if (calloutText) {
-      ctx.font = '800 9.5px Consolas, monospace';
-      const tw = Math.min(220, ctx.measureText(calloutText).width + 18);
-      const cy = Math.max(18, y - r - 18);
-      const cx = Math.max(tw / 2 + 12, Math.min(PLATE_WIDTH - tw / 2 - 12, x));
-      ctx.fillStyle = 'rgba(17, 13, 12, 0.94)';
-      ctx.strokeStyle = '#ff7266';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(cx - tw / 2, cy - 10, tw, 20, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffe8d6';
-      ctx.fillText(calloutText, cx, cy + 0.5);
+    // Optional clean inspection callout above Plate B loupe
+    if (isRight && label) {
+      const pw = Math.max(128, label.length * 6.4 + 20);
+      const py = ly - r - 24 > 8 ? ly - r - 24 : ly + r + 14;
+      rrect(ctx, lx - pw / 2, py, pw, 18, 9);
+      ctx.fillStyle = 'rgba(18, 14, 12, 0.92)'; ctx.fill();
+      ctx.strokeStyle = '#f2cc6e'; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.fillText(label, lx, py + 9.5);
     }
+    ctx.restore();
+  }
 
+  _drawCrosshair(ctx, x, y) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 224, 148, 0.78)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y); ctx.lineTo(x - 6, y);
+    ctx.moveTo(x + 6, y); ctx.lineTo(x + 14, y);
+    ctx.moveTo(x, y - 14); ctx.lineTo(x, y - 6);
+    ctx.moveTo(x, y + 6); ctx.lineTo(x, y + 14);
+    ctx.stroke();
     ctx.restore();
   }
 }

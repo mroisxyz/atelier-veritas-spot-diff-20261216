@@ -1,143 +1,81 @@
-// Mouse, synchronized dual-panel coordinates, right-click loupe, and full keyboard controls (1-9/0/-/=, [/], Z/F/W/H/C/M/P/R).
+// Unified Mouse + Keyboard controller (WASD/Arrows + Shift precision, Space/Enter inspect, Z/Right-click Loupe, H Hint, W Focus, C Ledger).
 
-import { PLATE_HEIGHT, PLATE_WIDTH, TIMING } from './config.js';
-import { canActivateVeritasSeal } from './state.js';
+import { SCENE_H, SCENE_W } from './config.js';
 
-const PLATE_SHORTCUTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+export function bindControls({ state, canvasA, canvasB, onInspect, onHint, onWager, onToggleLoupe, onToggleLedger, onToggleAtlas, onTogglePause, onToggleMute, onRestart, onSelectPlate }) {
+  const held = new Set();
 
-export function attachInputControllers({ state, leftCanvas, rightCanvas, callbacks }) {
-  const heldKeys = new Set();
-
-  function canvasCoordsFromEvent(canvas, event) {
+  function toSceneCoords(canvas, clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const sx = PLATE_WIDTH / Math.max(1, rect.width);
-    const sy = PLATE_HEIGHT / Math.max(1, rect.height);
-    return {
-      x: Math.max(0, Math.min(PLATE_WIDTH, (event.clientX - rect.left) * sx)),
-      y: Math.max(0, Math.min(PLATE_HEIGHT, (event.clientY - rect.top) * sy)),
-    };
+    const x = ((clientX - rect.left) / rect.width) * SCENE_W;
+    const y = ((clientY - rect.top) / rect.height) * SCENE_H;
+    return { x: Math.max(0, Math.min(SCENE_W, x)), y: Math.max(0, Math.min(SCENE_H, y)) };
   }
 
-  function bindCanvas(canvas, side) {
-    canvas.addEventListener('mousemove', (e) => {
-      if (state.screen !== 'playing') return;
-      const pt = canvasCoordsFromEvent(canvas, e);
-      state.cursor.x = pt.x;
-      state.cursor.y = pt.y;
-      state.cursor.activePanel = side;
-      state.cursor.visible = true;
-      state.cursor.viaKeyboard = false;
+  for (const [canvas, panel] of [[canvasA, 'left'], [canvasB, 'right']]) {
+    canvas.addEventListener('pointermove', (e) => {
+      const pt = toSceneCoords(canvas, e.clientX, e.clientY);
+      state.cursor = { x: pt.x, y: pt.y, active: true, panel };
     });
-
-    canvas.addEventListener('mouseleave', () => {
-      if (!state.cursor.viaKeyboard) {
-        state.cursor.visible = false;
-        state.cursor.activePanel = null;
-      }
-      state.loupeRightClickHold = false;
+    canvas.addEventListener('pointerleave', () => {
+      if (!state.loupeActive) state.cursor.active = false;
     });
-
-    canvas.addEventListener('mousedown', (e) => {
-      if (state.screen !== 'playing') return;
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = toSceneCoords(canvas, e.clientX, e.clientY);
+      state.cursor = { x: pt.x, y: pt.y, active: true, panel };
       if (e.button === 2) {
-        state.loupeRightClickHold = true;
+        state.loupeActive = true;
         return;
       }
-      if (e.button !== 0) return;
-      const pt = canvasCoordsFromEvent(canvas, e);
-      state.cursor.x = pt.x;
-      state.cursor.y = pt.y;
-      state.cursor.activePanel = side;
-      state.cursor.visible = true;
-      callbacks.onInspect(pt.x, pt.y, side);
+      if (e.button === 0) onInspect(pt.x, pt.y);
     });
-
-    canvas.addEventListener('mouseup', (e) => {
-      if (e.button === 2) state.loupeRightClickHold = false;
-    });
-
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  bindCanvas(leftCanvas, 'left');
-  bindCanvas(rightCanvas, 'right');
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2) state.loupeActive = false;
+  });
 
   window.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key) && state.screen === 'playing') {
-      e.preventDefault();
-    }
-    heldKeys.add(key);
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    held.add(k);
 
-    // Chapter quick-select keys (1-9, 0, -, =)
-    const plateSlot = PLATE_SHORTCUTS.indexOf(key);
-    if (plateSlot !== -1 && plateSlot < state.scenes.length && (state.screen === 'atlas' || state.screen === 'playing')) {
-      callbacks.onSelectPlate(plateSlot);
-      return;
-    }
-
-    if (key === '[' && (state.screen === 'atlas' || state.screen === 'playing')) {
-      callbacks.onStepPlate(-1);
-      return;
-    }
-    if (key === ']' && (state.screen === 'atlas' || state.screen === 'playing')) {
-      callbacks.onStepPlate(1);
-      return;
-    }
-
-    if (state.screen === 'atlas') {
-      if (key === 'enter' || key === ' ') {
-        e.preventDefault();
-        callbacks.onStartFeatured();
+    if (k === ' ' || k === 'enter') {
+      if (state.status === 'playing' && !state.atlasOpen) {
+        state.cursor.active = true;
+        onInspect(state.cursor.x, state.cursor.y);
       }
       return;
     }
-
-    if (key === 'h' && state.screen === 'playing') callbacks.onHint();
-    else if (key === 'z' && state.screen === 'playing') callbacks.onToggleLoupe();
-    else if (key === 'f' && state.screen === 'playing') callbacks.onToggleInkProof();
-    else if (key === 'w' && state.screen === 'playing') callbacks.onActivateSeal();
-    else if (key === 'c' && (state.screen === 'playing' || state.screen === 'inspect')) callbacks.onToggleLedger();
-    else if (key === 'm') callbacks.onToggleSound();
-    else if (key === 'p' && (state.screen === 'playing' || state.screen === 'paused')) callbacks.onTogglePause();
-    else if (key === 'r' && (state.screen === 'playing' || state.screen === 'paused' || state.screen === 'report')) callbacks.onRestart();
-    else if (key === 'escape') {
-      if (state.screen === 'playing' || state.screen === 'paused') callbacks.onTogglePause();
-      else if (state.screen === 'inspect') callbacks.onShowReport();
-    } else if ((key === ' ' || key === 'enter') && state.screen === 'playing') {
-      if (!state.cursor.visible) {
-        state.cursor.visible = true;
-        state.cursor.activePanel = 'right';
-      }
-      callbacks.onInspect(state.cursor.x, state.cursor.y, state.cursor.activePanel || 'right');
-    }
+    if (k === 'z') onToggleLoupe();
+    else if (k === 'h') onHint();
+    else if (k === 'f') onWager();
+    else if (k === 'c') onToggleLedger();
+    else if (k === 'escape') onToggleAtlas();
+    else if (k === 'p') onTogglePause();
+    else if (k === 'm') onToggleMute();
+    else if (k === 'r') onRestart();
+    else if (k === '[') onSelectPlate(state.sceneIndex - 1);
+    else if (k === ']') onSelectPlate(state.sceneIndex + 1);
+    else if (k >= '1' && k <= '9') onSelectPlate(Number(k) - 1);
   });
 
-  window.addEventListener('keyup', (e) => heldKeys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => {
-    heldKeys.clear();
-    state.loupeRightClickHold = false;
-  });
+  window.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
 
-  return {
-    updateKeyboardCursor(dt) {
-      if (state.screen !== 'playing') return;
-      let dx = 0;
-      let dy = 0;
-      if (heldKeys.has('arrowleft') || heldKeys.has('a')) dx -= 1;
-      if (heldKeys.has('arrowright') || heldKeys.has('d')) dx += 1;
-      if (heldKeys.has('arrowup') || (heldKeys.has('w') && !canActivateVeritasSeal(state))) dy -= 1;
-      if (heldKeys.has('arrowdown') || heldKeys.has('s')) dy += 1;
-
-      if (dx !== 0 || dy !== 0) {
-        const len = Math.hypot(dx, dy);
-        const speed = TIMING.keyboardSpeedPxPerSec * (heldKeys.has('shift') ? TIMING.keyboardSlowRatio : 1);
-        state.cursor.x = Math.max(8, Math.min(PLATE_WIDTH - 8, state.cursor.x + (dx / len) * speed * dt));
-        state.cursor.y = Math.max(8, Math.min(PLATE_HEIGHT - 8, state.cursor.y + (dy / len) * speed * dt));
-        state.cursor.visible = true;
-        state.cursor.viaKeyboard = true;
-        if (!state.cursor.activePanel) state.cursor.activePanel = 'right';
-      }
-    },
+  return function stepKeyboard(dt) {
+    if (state.status !== 'playing' || state.atlasOpen) return;
+    let dx = 0;
+    let dy = 0;
+    if (held.has('arrowleft') || held.has('a')) dx -= 1;
+    if (held.has('arrowright') || held.has('d')) dx += 1;
+    if (held.has('arrowup') || held.has('w')) dy -= 1;
+    if (held.has('arrowdown') || held.has('s')) dy += 1;
+    if (!dx && !dy) return;
+    const speed = held.has('shift') ? 110 : 280;
+    const norm = dx && dy ? 0.7071 : 1;
+    state.cursor.active = true;
+    state.cursor.x = Math.max(8, Math.min(SCENE_W - 8, state.cursor.x + dx * norm * speed * dt));
+    state.cursor.y = Math.max(8, Math.min(SCENE_H - 8, state.cursor.y + dy * norm * speed * dt));
   };
 }

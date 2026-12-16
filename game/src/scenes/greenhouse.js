@@ -1,373 +1,293 @@
-// Plate I: Sunlit Botanist's Greenhouse (Warm-Up, 6 handcrafted differences).
+// Plate 1: Sunlit Botanist's Greenhouse — 12 Ligne Claire anomalies (Cover Showcase Plate).
 
 import {
-  drawClockFace,
-  drawLanternGlow,
-  drawLeafCluster,
-  drawLightShaft,
-  drawSoftShadow,
-  drawWoodPlanks,
-  fillRoundedRect,
-  INK_DARK,
+  celCloud,
+  celShadow,
+  celSky,
+  drawClock,
+  drawFoliage,
+  drawPlanks,
+  drawSignage,
+  drawSunbeam,
+  halftoneBand,
+  INK,
+  inkCircle,
+  inkPoly,
+  inkRect,
 } from '../drawing.js';
 
 export const greenhouseScene = {
   id: 'greenhouse',
   plateCode: 'PLATE I',
   title: "Sunlit Botanist's Greenhouse",
-  subtitle: 'Victorian Glasshouse · Morning Dew',
+  subtitle: 'Botanical Glasshouse · Sunlit Cel',
   tier: 'warmup',
-  baseTimeSec: 150,
-  warmTint: 'rgba(255, 240, 198, 0.06)',
-  moteColor: 'rgba(255, 248, 210, 0.28)',
+  baseTimeSec: 175,
   differences: [
-    {
-      id: 'gh-clock',
-      x: 300,
-      y: 122,
-      r: 25,
-      label: 'Conservatory clock hands shifted from 10:10 to 2:25',
-      regionHint: 'the glasshouse wall clock beneath the arch',
-    },
-    {
-      id: 'gh-basket',
-      x: 468,
-      y: 156,
-      r: 26,
-      label: 'Coral blossoms missing from the right hanging fern basket',
-      regionHint: 'the hanging baskets suspended from the iron rafters',
-    },
-    {
-      id: 'gh-can',
-      x: 118,
-      y: 288,
-      r: 28,
-      label: 'Brass watering can spout reversed to face left',
-      regionHint: 'the left side of the oak potting bench',
-    },
-    {
-      id: 'gh-pot',
-      x: 274,
-      y: 294,
-      r: 24,
-      label: 'Painted ceramic planter shows two cobalt bands instead of three',
-      regionHint: 'the center pots lined along the workbench',
-    },
-    {
-      id: 'gh-butterfly',
-      x: 416,
-      y: 252,
-      r: 23,
-      label: 'Monarch butterfly absent from the tall parlor palm frond',
-      regionHint: 'the sunlit foliage on the right end of the bench',
-    },
-    {
-      id: 'gh-cat',
-      x: 486,
-      y: 392,
-      r: 28,
-      label: 'Ginger greenhouse cat curled tail reversed & brass collar bell missing',
-      regionHint: 'the wooden garden stool in the lower right',
-    },
+    { id: 'gh-clock', x: 300, y: 112, r: 24, type: 'time', label: 'Clock set to 2:25', regionHint: 'central glasshouse clock' },
+    { id: 'gh-basket', x: 472, y: 146, r: 26, type: 'omission', label: 'Missing coral blossoms', regionHint: 'right hanging fern basket' },
+    { id: 'gh-sign', x: 54, y: 204, r: 25, type: 'type', label: 'Inverted FLORA chart', regionHint: 'botanical plaque on left pillar' },
+    { id: 'gh-can', x: 118, y: 286, r: 28, type: 'prop', label: 'Reversed brass spout', regionHint: 'watering can on left bench' },
+    { id: 'gh-pot', x: 268, y: 292, r: 25, type: 'color', label: 'Vermilion pot bands', regionHint: 'center striped ceramic planter' },
+    { id: 'gh-butterfly', x: 422, y: 244, r: 23, type: 'stowaway', label: 'Absent monarch butterfly', regionHint: 'tall parlor palm on right bench' },
+    { id: 'gh-cat', x: 492, y: 386, r: 28, type: 'prop', label: 'Flipped ginger cat', regionHint: 'sleeping cat on garden stool' },
+    { id: 'gh-cloud', x: 146, y: 64, r: 25, type: 'omission', label: 'Missing skylight cloud', regionHint: 'upper-left glass roof pane' },
+    { id: 'gh-belljar', x: 342, y: 278, r: 24, type: 'color', label: 'Blue orchid in bell jar', regionHint: 'glass cloche beside striped pot' },
+    { id: 'gh-trowel', x: 196, y: 368, r: 24, type: 'prop', label: 'Shears replace trowel', regionHint: 'lower oak workbench shelf' },
+    { id: 'gh-ladybug', x: 136, y: 158, r: 21, type: 'stowaway', label: 'Extra red beetle', regionHint: 'left hanging basket rim' },
+    { id: 'gh-brick', x: 546, y: 294, r: 23, type: 'omission', label: 'Missing copper faucet', regionHint: 'right brick conservatory wall' },
   ],
 
-  render(ctx, altered) {
-    // 1. Morning sky & distant botanical garden silhouette outside glass
-    const sky = ctx.createLinearGradient(0, 0, 0, 320);
-    sky.addColorStop(0, '#9bd0dc');
-    sky.addColorStop(0.52, '#d8efd8');
-    sky.addColorStop(1, '#f5ecc9');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 600, 330);
+  render(ctx, diff) {
+    celSky(ctx, '#7ec4d8', '#cbead8', '#f7ecc4', 310);
+    halftoneBand(ctx, 0, 0, 600, 56);
 
-    // Soft sunlit clouds
-    ctx.fillStyle = 'rgba(255, 253, 245, 0.72)';
-    [
-      [110, 74, 48, 18],
-      [152, 68, 36, 15],
-      [440, 82, 54, 19],
-      [486, 76, 32, 14],
-    ].forEach(([cx, cy, rx, ry]) => {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // Sunlit clouds (gh-cloud)
+    if (!diff('gh-cloud')) celCloud(ctx, 146, 66, 0.92, '#fffaf0');
+    celCloud(ctx, 448, 72, 0.85, '#fffaf0');
 
-    // Distant cypress & hedge silhouettes through glass panes
-    ctx.fillStyle = '#7ba889';
-    ctx.beginPath();
-    ctx.moveTo(0, 290);
-    for (let x = 0; x <= 600; x += 38) {
-      const h = 42 + Math.sin(x * 0.04) * 24 + (x % 76 === 0 ? 22 : 0);
-      ctx.lineTo(x, 260 - h);
-      ctx.lineTo(x + 20, 252 - h * 0.65);
+    // Distant cypress garden silhouettes
+    const pts = [[0, 290]];
+    for (let x = 0; x <= 600; x += 40) {
+      const h = 44 + Math.sin(x * 0.045) * 20 + (x % 80 === 0 ? 24 : 0);
+      pts.push([x, 260 - h], [x + 20, 250 - h * 0.6]);
     }
-    ctx.lineTo(600, 320);
-    ctx.lineTo(0, 320);
-    ctx.closePath();
-    ctx.fill();
+    pts.push([600, 310], [0, 310]);
+    inkPoly(ctx, pts, '#72a684', 1.6);
 
-    // 2. Victorian arched wrought-iron conservatory glass mullions
-    ctx.save();
-    ctx.strokeStyle = '#3b5145';
-    ctx.lineWidth = 4.5;
-    for (let x = 30; x <= 570; x += 90) {
+    // Victorian glasshouse iron ribs & central arch
+    ctx.strokeStyle = '#2d453a';
+    ctx.lineWidth = 4;
+    for (let x = 32; x <= 568; x += 89) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, 315);
+      ctx.lineTo(x, 290);
       ctx.stroke();
     }
-    [72, 158, 244].forEach((y) => {
-      ctx.lineWidth = 3;
+    [68, 152, 236].forEach((y) => {
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(600, y);
       ctx.stroke();
     });
-
-    // Vaulted central arch rib
-    ctx.strokeStyle = '#2d4036';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#243a30';
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
-    ctx.arc(300, 210, 250, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(300, 206, 248, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#7b9886';
-    ctx.beginPath();
-    ctx.arc(300, 210, 242, Math.PI * 1.13, Math.PI * 1.87);
-    ctx.stroke();
-    ctx.restore();
 
-    // Golden sunbeams pouring diagonally through skylight
-    drawLightShaft(ctx, 160, 0, 260, 440, 48, 92, 'rgba(255, 247, 198, 0.28)', 'rgba(255, 242, 180, 0)');
-    drawLightShaft(ctx, 390, 0, 470, 420, 36, 78, 'rgba(255, 247, 198, 0.22)', 'rgba(255, 242, 180, 0)');
+    // Graphic cel sunbeams
+    drawSunbeam(ctx, 168, 0, 268, 430, 42, 84, 'rgba(255, 248, 204, 0.22)');
+    drawSunbeam(ctx, 404, 0, 482, 415, 32, 70, 'rgba(255, 248, 204, 0.17)');
 
-    // 3. Flagstone tile floor in perspective
-    const floorGrad = ctx.createLinearGradient(0, 320, 0, 480);
-    floorGrad.addColorStop(0, '#c8b698');
-    floorGrad.addColorStop(1, '#9c8668');
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, 320, 600, 160);
-
-    // Checkerboard terracotta/stone paving accents
-    ctx.strokeStyle = 'rgba(72, 54, 38, 0.35)';
-    ctx.lineWidth = 1.4;
-    for (let row = 0; row < 5; row++) {
-      const y = 326 + row * 32;
+    // Brick dwarf wall & copper garden faucet (gh-brick)
+    inkRect(ctx, 0, 278, 600, 38, 0, '#b56746', 1.8);
+    ctx.strokeStyle = '#6c3420';
+    ctx.lineWidth = 1.2;
+    for (let y = 290; y < 316; y += 12) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(600, y);
       ctx.stroke();
-      for (let col = -1; col < 10; col++) {
-        const x = col * 68 + (row % 2) * 34;
-        if ((col + row) % 2 === 0) {
-          ctx.fillStyle = 'rgba(168, 108, 72, 0.22)';
-          ctx.fillRect(x, y, 68, 32);
+    }
+    if (!diff('gh-brick')) {
+      inkRect(ctx, 536, 286, 18, 9, 2, '#d89b42', 1.5);
+      inkCircle(ctx, 545, 282, 5, '#e8be66', 1.4);
+      inkRect(ctx, 550, 294, 6, 10, 2, '#d89b42', 1.4);
+    }
+
+    // Checkered terracotta & limestone perspective floor
+    inkRect(ctx, 0, 316, 600, 164, 0, '#d8c5a3', 1.6);
+    for (let r = 0; r < 5; r++) {
+      const y = 318 + r * 33;
+      for (let c = -1; c < 10; c++) {
+        const x = c * 68 + (r % 2) * 34;
+        if ((c + r) % 2 === 0) {
+          ctx.fillStyle = '#c27b56';
+          ctx.fillRect(x, y, 68, 33);
         }
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - 16, y + 32);
-        ctx.stroke();
       }
-    }
-
-    // Brick dwarf wall beneath glass panes
-    fillRoundedRect(ctx, 0, 286, 600, 38, 0, '#9e6248', INK_DARK, 1.5);
-    ctx.strokeStyle = 'rgba(56, 28, 18, 0.45)';
-    ctx.lineWidth = 1;
-    for (let y = 298; y < 324; y += 12) {
+      ctx.strokeStyle = '#6b5139';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(600, y);
       ctx.stroke();
     }
 
-    // 4. Climbing ivy framing top corners
-    drawLeafCluster(ctx, 36, 48, 8, 30, '#3f784c', '#63a368', 0.2);
-    drawLeafCluster(ctx, 78, 28, 7, 24, '#2f613c', '#53945b', 0.8);
-    drawLeafCluster(ctx, 560, 44, 8, 30, '#3f784c', '#63a368', 0.5);
-    drawLeafCluster(ctx, 518, 24, 7, 23, '#2f613c', '#53945b', 1.1);
+    // Corner framing ivy
+    drawFoliage(ctx, 34, 42, 8, 28, '#367546', '#67b06d', 0.2);
+    drawFoliage(ctx, 566, 40, 8, 28, '#367546', '#67b06d', 0.5);
 
-    // 5. Wall Clock (DIFFERENCE 1: 10:10 vs 2:25)
-    fillRoundedRect(ctx, 276, 86, 48, 72, 24, '#5a3d28', INK_DARK, 1.8);
-    if (!altered) {
-      drawClockFace(ctx, 300, 122, 19, 305, 60, '#cfa04e', '#fbf3df');
-    } else {
-      drawClockFace(ctx, 300, 122, 19, 72, 150, '#cfa04e', '#fbf3df');
-    }
+    // Wall clock (gh-clock)
+    inkRect(ctx, 276, 76, 48, 72, 24, '#5e3c26', 1.9);
+    if (!diff('gh-clock')) drawClock(ctx, 300, 112, 19, 305, 60, '#d9a441', '#fbf4e1');
+    else drawClock(ctx, 300, 112, 19, 72, 150, '#d9a441', '#fbf4e1');
 
-    // 6. Hanging fern baskets (Left normal, Right = DIFFERENCE 2: coral flowers)
-    const drawHangingBasket = (bx, by, withFlowers) => {
-      ctx.strokeStyle = '#362d26';
+    // Hanging baskets (gh-basket + gh-ladybug)
+    const drawBasket = (bx, by, withBlooms, withBeetle) => {
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(bx, 0);
-      ctx.lineTo(bx, by - 36);
-      ctx.moveTo(bx, by - 36);
-      ctx.lineTo(bx - 26, by);
-      ctx.moveTo(bx, by - 36);
-      ctx.lineTo(bx + 26, by);
+      ctx.lineTo(bx, by - 34);
+      ctx.lineTo(bx - 25, by);
+      ctx.moveTo(bx, by - 34);
+      ctx.lineTo(bx + 25, by);
       ctx.stroke();
-
-      drawLeafCluster(ctx, bx, by - 4, 10, 32, '#3c7a49', '#6eb86f', 0.4);
-      // Woven basket bowl
-      ctx.fillStyle = '#a46c3c';
+      drawFoliage(ctx, bx, by - 4, 10, 30, '#367647', '#68b56c', 0.35);
+      ctx.fillStyle = '#b4743f';
       ctx.beginPath();
-      ctx.arc(bx, by, 26, 0, Math.PI);
+      ctx.arc(bx, by, 25, 0, Math.PI);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = INK_DARK;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-
-      // Basket rim
-      fillRoundedRect(ctx, bx - 29, by - 4, 58, 7, 3, '#c48952', INK_DARK, 1.4);
-
-      if (withFlowers) {
-        [
-          [bx - 16, by - 12],
-          [bx + 4, by - 17],
-          [bx + 17, by - 9],
-        ].forEach(([fx, fy]) => {
-          ctx.fillStyle = '#eb6752';
-          ctx.beginPath();
-          ctx.arc(fx, fy, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = INK_DARK;
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-          ctx.fillStyle = '#ffe58a';
-          ctx.beginPath();
-          ctx.arc(fx, fy, 2, 0, Math.PI * 2);
-          ctx.fill();
+      inkRect(ctx, bx - 28, by - 4, 56, 7, 3, '#cf8f55', 1.5);
+      if (withBlooms) {
+        [[-16, -12], [4, -17], [16, -10]].forEach(([dx, dy]) => {
+          inkCircle(ctx, bx + dx, by + dy, 5.5, '#e85d4c', 1.3);
+          inkCircle(ctx, bx + dx, by + dy, 2, '#ffe480', 0);
         });
       }
+      if (withBeetle) {
+        inkCircle(ctx, bx, by + 11, 6.2, '#e03c31', 1.5);
+        inkCircle(ctx, bx, by + 5, 3, INK, 0);
+        inkCircle(ctx, bx - 2.5, by + 11, 1.3, INK, 0);
+        inkCircle(ctx, bx + 2.5, by + 12, 1.3, INK, 0);
+      }
     };
-    drawHangingBasket(136, 148, true);
-    drawHangingBasket(468, 162, !altered);
+    drawBasket(136, 144, true, diff('gh-ladybug'));
+    drawBasket(472, 152, !diff('gh-basket'), false);
 
-    // 7. Pinned botanical specimen chart on left iron pillar
-    fillRoundedRect(ctx, 26, 178, 52, 74, 3, '#f6ebd0', INK_DARK, 1.5);
-    ctx.strokeStyle = '#3f6e49';
+    // Pinned Botanical Chart (gh-sign: FLORA vs ALORF)
+    inkRect(ctx, 26, 172, 56, 76, 3, '#f9f0d8', 1.8);
+    drawSignage(ctx, 30, 178, 48, 17, diff('gh-sign') ? 'ALORF' : 'FLORA', '#2d5c43', '#faf0d6', INK, 9);
+    ctx.strokeStyle = '#386e46';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(52, 238);
-    ctx.quadraticCurveTo(48, 212, 54, 192);
+    ctx.moveTo(54, 240);
+    ctx.quadraticCurveTo(50, 218, 56, 200);
     ctx.stroke();
-    drawLeafCluster(ctx, 52, 208, 5, 13, '#4c8c57', '#78ba7e', 0.3);
-    ctx.fillStyle = '#c43e32';
-    ctx.beginPath();
-    ctx.arc(52, 184, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    drawFoliage(ctx, 54, 216, 5, 12, '#478b56', '#7bc47f', 0.25);
 
-    // 8. Oak Potting Workbench
-    drawSoftShadow(ctx, 255, 424, 205, 16, 0.28);
-    // Legs
-    fillRoundedRect(ctx, 64, 326, 16, 98, 2, '#6b472b', INK_DARK, 1.6);
-    fillRoundedRect(ctx, 412, 326, 16, 98, 2, '#6b472b', INK_DARK, 1.6);
-    // Lower shelf with seed bags & trowel
-    drawWoodPlanks(ctx, 72, 384, 348, 14, '#8c603c', '#6e492b', 2);
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(72, 384, 348, 14);
+    // Oak Potting Workbench
+    celShadow(ctx, 248, 424, 204, 15);
+    inkRect(ctx, 64, 326, 16, 96, 2, '#6c472c', 1.8);
+    inkRect(ctx, 408, 326, 16, 96, 2, '#6c472c', 1.8);
+    drawPlanks(ctx, 72, 382, 344, 14, '#94653e', '#6f482b', 2);
 
-    // Terracotta pot stack on lower shelf
-    fillRoundedRect(ctx, 118, 356, 36, 28, 3, '#c96d46', INK_DARK, 1.4);
-    fillRoundedRect(ctx, 114, 350, 44, 8, 2, '#d87d55', INK_DARK, 1.4);
-    // Burlap soil sack
-    fillRoundedRect(ctx, 216, 348, 52, 36, 9, '#c9b187', INK_DARK, 1.5);
-    ctx.strokeStyle = '#7e6340';
-    ctx.beginPath();
-    ctx.moveTo(222, 362);
-    ctx.lineTo(262, 362);
-    ctx.stroke();
+    // Lower shelf props: clay pot stack + tool (gh-trowel: trowel vs pruning shears)
+    inkRect(ctx, 108, 354, 36, 28, 3, '#cc6d45', 1.6);
+    inkRect(ctx, 104, 348, 44, 8, 2, '#de7f56', 1.5);
+    if (!diff('gh-trowel')) {
+      // Garden hand trowel
+      inkRect(ctx, 174, 368, 20, 9, 4, '#b85334', 1.5);
+      inkPoly(ctx, [[194, 372], [218, 364], [222, 372], [218, 380]], '#c8d2dc', 1.6);
+    } else {
+      // Open brass pruning shears
+      ctx.strokeStyle = '#2d634a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(176, 364);
+      ctx.lineTo(198, 373);
+      ctx.moveTo(176, 381);
+      ctx.lineTo(198, 373);
+      ctx.stroke();
+      inkPoly(ctx, [[196, 372], [218, 361], [212, 373]], '#d8e0e8', 1.5);
+      inkPoly(ctx, [[196, 372], [218, 383], [212, 373]], '#b4c0cc', 1.5);
+    }
+    // Burlap seed sack
+    inkRect(ctx, 250, 348, 54, 34, 8, '#cbb38a', 1.6);
+    drawSignage(ctx, 258, 358, 38, 14, 'SEEDS', '#f7edd5', '#4c3824', INK, 8);
 
     // Workbench top
-    drawWoodPlanks(ctx, 48, 312, 398, 22, '#b68152', '#8e5e36', 3);
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(48, 312, 398, 22);
+    drawPlanks(ctx, 46, 310, 398, 22, '#be8856', '#946339', 3);
 
-    // 9. Brass Watering Can on left bench (DIFFERENCE 3: spout faces right vs left)
+    // Watering can (gh-can: reversed spout)
     ctx.save();
-    ctx.translate(118, 290);
-    if (altered) ctx.scale(-1, 1);
-    drawSoftShadow(ctx, 0, 22, 24, 5, 0.25);
-    // Handle
-    ctx.strokeStyle = '#b98937';
-    ctx.lineWidth = 4;
+    ctx.translate(118, 288);
+    if (diff('gh-can')) ctx.scale(-1, 1);
+    celShadow(ctx, 0, 22, 24, 5);
+    ctx.strokeStyle = '#d4a34a';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.arc(-14, -2, 13, Math.PI * 0.45, Math.PI * 1.6);
     ctx.stroke();
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-    // Spout
-    ctx.strokeStyle = '#cfa04b';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#d4a34a';
+    ctx.lineWidth = 5.5;
     ctx.beginPath();
     ctx.moveTo(14, 10);
     ctx.lineTo(36, -12);
     ctx.stroke();
-    // Rose nozzle
-    ctx.fillStyle = '#e8c474';
-    ctx.beginPath();
-    ctx.ellipse(38, -14, 7, 4, -0.7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-    // Can body
-    fillRoundedRect(ctx, -16, -12, 32, 34, 5, '#d4a34a', INK_DARK, 1.6);
-    ctx.fillStyle = 'rgba(255, 248, 212, 0.45)';
+    inkCircle(ctx, 38, -14, 6.5, '#f0ca75', 1.5);
+    inkRect(ctx, -16, -12, 32, 34, 5, '#e2b254', 1.8);
+    ctx.fillStyle = 'rgba(255, 250, 220, 0.45)';
     ctx.fillRect(-11, -8, 6, 26);
     ctx.restore();
 
-    // 10. Small succulent pot
-    fillRoundedRect(ctx, 188, 286, 36, 26, 4, '#c76c45', INK_DARK, 1.5);
-    fillRoundedRect(ctx, 184, 281, 44, 7, 2, '#dc7f57', INK_DARK, 1.4);
-    drawLeafCluster(ctx, 206, 276, 9, 20, '#4f9c6d', '#82cc99', 0.2);
+    // Small cactus pot
+    inkRect(ctx, 184, 284, 34, 26, 4, '#cc6e46', 1.6);
+    inkRect(ctx, 180, 279, 42, 7, 2, '#e0825a', 1.5);
+    drawFoliage(ctx, 201, 274, 8, 19, '#499968', '#81cf98', 0.2);
 
-    // 11. Striped Ceramic Planter (DIFFERENCE 4: 3 cobalt stripes vs 2 cobalt stripes)
-    fillRoundedRect(ctx, 250, 270, 48, 42, 6, '#f2e6cf', INK_DARK, 1.6);
-    const stripeYs = altered ? [282, 298] : [279, 291, 303];
-    ctx.fillStyle = '#2d5c8f';
-    for (const sy of stripeYs) {
-      ctx.fillRect(252, sy, 44, 4.5);
-    }
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(250, 270, 48, 42);
-    // Blooming lavender stems
+    // Striped ceramic planter (gh-pot: cobalt vs vermilion bands)
+    inkRect(ctx, 244, 268, 48, 42, 6, '#f6ebd4', 1.8);
+    const bandColor = diff('gh-pot') ? '#d94438' : '#295b91';
+    ctx.fillStyle = bandColor;
+    [277, 289, 301].forEach((sy) => ctx.fillRect(246, sy, 44, 4.8));
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(244, 268, 48, 42);
     for (let s = -14; s <= 14; s += 7) {
-      ctx.strokeStyle = '#3d6f45';
+      ctx.strokeStyle = '#386f45';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(274 + s * 0.4, 270);
-      ctx.quadraticCurveTo(274 + s, 246, 274 + s * 1.2, 224 + Math.abs(s) * 0.4);
+      ctx.moveTo(268 + s * 0.4, 268);
+      ctx.quadraticCurveTo(268 + s, 244, 268 + s * 1.15, 224 + Math.abs(s) * 0.4);
       ctx.stroke();
-      ctx.fillStyle = '#8b68ba';
-      ctx.beginPath();
-      ctx.ellipse(274 + s * 1.2, 224 + Math.abs(s) * 0.4, 4, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = INK_DARK;
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
+      inkCircle(ctx, 268 + s * 1.15, 224 + Math.abs(s) * 0.4, 4.5, '#8b68be', 1.2);
     }
 
-    // 12. Parlor Palm & Monarch Butterfly (DIFFERENCE 5: butterfly present vs absent)
-    fillRoundedRect(ctx, 356, 272, 46, 40, 5, '#466a64', INK_DARK, 1.6);
-    fillRoundedRect(ctx, 352, 266, 54, 8, 3, '#5c847d', INK_DARK, 1.4);
-    drawLeafCluster(ctx, 380, 252, 11, 46, '#2f6d43', '#5ea665', -0.5);
+    // Glass Bell Jar with Rare Orchid (gh-belljar: gold vs cobalt blue flower)
+    inkRect(ctx, 322, 302, 40, 8, 3, '#6b472b', 1.5);
+    ctx.fillStyle = 'rgba(220, 246, 250, 0.46)';
+    ctx.beginPath();
+    ctx.moveTo(325, 302);
+    ctx.lineTo(325, 274);
+    ctx.arc(342, 274, 17, Math.PI, 0);
+    ctx.lineTo(359, 302);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    inkCircle(ctx, 342, 254, 4, '#d9a441', 1.3);
+    ctx.strokeStyle = '#356d45';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(342, 300);
+    ctx.lineTo(342, 274);
+    ctx.stroke();
+    inkCircle(ctx, 342, 274, 8, diff('gh-belljar') ? '#3a7ce0' : '#f2c344', 1.4);
+    inkCircle(ctx, 342, 274, 3, '#fff7d6', 0);
 
-    if (!altered) {
-      // Vivid monarch butterfly perched on right frond
+    // Parlor Palm & Monarch Butterfly (gh-butterfly)
+    inkRect(ctx, 376, 272, 42, 38, 5, '#3f6962', 1.8);
+    inkRect(ctx, 372, 266, 50, 8, 3, '#58877f', 1.5);
+    drawFoliage(ctx, 398, 250, 11, 44, '#2d6e42', '#5fae66', -0.5);
+    if (!diff('gh-butterfly')) {
       ctx.save();
-      ctx.translate(416, 252);
-      ctx.rotate(-0.25);
-      ctx.fillStyle = '#f28b2c';
-      ctx.strokeStyle = INK_DARK;
-      ctx.lineWidth = 1.2;
+      ctx.translate(424, 244);
+      ctx.rotate(-0.2);
+      ctx.fillStyle = '#f5892a';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.ellipse(-7, -4, 9, 6, -0.4, 0, Math.PI * 2);
       ctx.ellipse(7, -4, 9, 6, 0.4, 0, Math.PI * 2);
@@ -375,106 +295,52 @@ export const greenhouseScene = {
       ctx.ellipse(5, 5, 6, 4.5, -0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = INK_DARK;
+      ctx.fillStyle = INK;
       ctx.fillRect(-1.5, -7, 3, 14);
       ctx.restore();
     }
 
-    // 13. Wooden Garden Stool & Sleeping Ginger Cat (DIFFERENCE 6: tail direction & collar bell)
-    drawSoftShadow(ctx, 490, 444, 54, 11, 0.3);
-    fillRoundedRect(ctx, 458, 406, 10, 40, 2, '#6d4a2d', INK_DARK, 1.5);
-    fillRoundedRect(ctx, 514, 406, 10, 40, 2, '#6d4a2d', INK_DARK, 1.5);
-    fillRoundedRect(ctx, 446, 396, 90, 14, 4, '#a67448', INK_DARK, 1.6);
+    // Wooden Garden Stool & Sleeping Ginger Cat (gh-cat: flipped orientation + bell)
+    celShadow(ctx, 492, 442, 54, 11);
+    inkRect(ctx, 460, 404, 10, 40, 2, '#6d4a2d', 1.6);
+    inkRect(ctx, 516, 404, 10, 40, 2, '#6d4a2d', 1.6);
+    inkRect(ctx, 448, 394, 90, 14, 4, '#af7b4c', 1.8);
 
-    // Sleeping ginger cat curled on stool
     ctx.save();
-    ctx.translate(490, 386);
-    // Tail (difference: curls left vs curls right)
-    ctx.strokeStyle = '#d97a38';
+    ctx.translate(492, 384);
+    if (diff('gh-cat')) ctx.scale(-1, 1);
+    ctx.strokeStyle = '#df7935';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    if (!altered) {
-      ctx.moveTo(22, 6);
-      ctx.bezierCurveTo(38, 8, 36, -14, 20, -10);
-    } else {
-      ctx.moveTo(-22, 6);
-      ctx.bezierCurveTo(-40, 10, -40, -14, -22, -12);
-    }
+    ctx.moveTo(22, 6);
+    ctx.bezierCurveTo(38, 8, 36, -14, 20, -10);
     ctx.stroke();
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-
-    // Body
-    ctx.fillStyle = '#e08340';
+    ctx.fillStyle = '#e58640';
     ctx.beginPath();
     ctx.ellipse(4, 2, 26, 15, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.6;
     ctx.stroke();
-
-    // Tabby stripes
-    ctx.strokeStyle = '#b45820';
-    ctx.lineWidth = 2;
-    [-6, 3, 12].forEach((sx) => {
-      ctx.beginPath();
-      ctx.moveTo(sx, -11);
-      ctx.lineTo(sx - 2, -2);
-      ctx.stroke();
-    });
-
-    // Head
-    ctx.fillStyle = '#e8904e';
-    ctx.beginPath();
-    ctx.arc(-18, -5, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = INK_DARK;
+    inkCircle(ctx, -18, -5, 13, '#ed9350', 1.7);
+    inkPoly(ctx, [[-27, -13], [-24, -24], [-17, -16]], '#e58640', 1.5);
+    inkPoly(ctx, [[-14, -16], [-8, -24], [-6, -12]], '#e58640', 1.5);
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Ears
-    ctx.fillStyle = '#e08340';
-    ctx.beginPath();
-    ctx.moveTo(-27, -13);
-    ctx.lineTo(-24, -24);
-    ctx.lineTo(-17, -16);
-    ctx.moveTo(-14, -16);
-    ctx.lineTo(-8, -24);
-    ctx.lineTo(-6, -12);
-    ctx.fill();
-    ctx.stroke();
-
-    // Closed peaceful eyes
-    ctx.strokeStyle = INK_DARK;
-    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(-22, -4, 3, 0.2, Math.PI - 0.2);
-    ctx.stroke();
-    ctx.beginPath();
+    ctx.moveTo(-11, -4);
     ctx.arc(-14, -4, 3, 0.2, Math.PI - 0.2);
     ctx.stroke();
-
-    // Red collar & brass bell (bell present on left, absent on right)
     ctx.strokeStyle = '#c43e32';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-24, 6);
     ctx.lineTo(-8, 8);
     ctx.stroke();
-    if (!altered) {
-      ctx.fillStyle = '#f5d26b';
-      ctx.beginPath();
-      ctx.arc(-15, 10, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = INK_DARK;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
+    inkCircle(ctx, -15, 10, 4.2, '#f5d26b', 1.3);
     ctx.restore();
-
-    // Warm skylight glow kiss
-    drawLanternGlow(ctx, 300, 38, 120, 'rgba(255, 250, 218, 0.26)', 'rgba(255, 240, 185, 0.08)');
   },
 };

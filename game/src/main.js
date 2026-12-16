@@ -1,16 +1,21 @@
-// Application bootstrap, animation loop, scene orchestration, and deterministic inspection state hooks.
+// Application bootstrap, 60fps loop, mode routing, Daily/Endless orchestration, and deterministic ?shot= QA hooks.
 
 import { AtelierAudio } from './audio.js';
+import { PROOF_TYPES } from './config.js';
 import { createHudController } from './hud.js';
 import { attachInputControllers } from './input.js';
 import { DualPlateRenderer } from './renderer.js';
 import { SCENES } from './scenes/index.js';
 import {
+  activateVeritasSeal,
   createInitialState,
   evaluateInspectionClick,
-  finalizePlate,
-  getActiveScene,
-  startPlate,
+  finalizeFolio,
+  getActiveDifferences,
+  launchEndlessStage,
+  startDailyProofCase,
+  startEndlessRemix,
+  startFolio,
   stepSimulation,
   triggerCompassHint,
 } from './state.js';
@@ -25,11 +30,24 @@ function initAtelierVeritas() {
 
   const callbacks = {
     onSelectPlate(index) {
-      startPlate(state, index, state.modeId);
+      startFolio(state, index, { modeId: state.modeId, runKind: 'folio' });
+      hud.sync(state);
+    },
+    onStepPlate(delta) {
+      const next = (state.sceneIndex + delta + state.scenes.length) % state.scenes.length;
+      startFolio(state, next, { modeId: state.modeId, runKind: 'folio' });
       hud.sync(state);
     },
     onStartFeatured() {
-      startPlate(state, state.sceneIndex, state.modeId);
+      startFolio(state, state.sceneIndex, { modeId: state.modeId, runKind: 'folio' });
+      hud.sync(state);
+    },
+    onStartDaily() {
+      startDailyProofCase(state);
+      hud.sync(state);
+    },
+    onStartEndless() {
+      startEndlessRemix(state);
       hud.sync(state);
     },
     onSelectMode(modeId) {
@@ -40,15 +58,22 @@ function initAtelierVeritas() {
     onOpenAtlas() {
       state.screen = 'atlas';
       state.loupeActive = false;
+      state.ledgerExpanded = false;
       hud.renderAtlasCards(state);
       hud.sync(state);
     },
     onInspect(x, y, side) {
-      const result = evaluateInspectionClick(state, x, y, side);
-      if (result.kind === 'found') audio.playFind(result.streak);
-      else if (result.kind === 'cleared') audio.playClearFanfare();
-      else if (result.kind === 'miss') audio.playMiss();
-      else if (result.kind === 'timeout') audio.playTimeout();
+      const res = evaluateInspectionClick(state, x, y, side);
+      if (res.kind === 'cleared') audio.playClearFanfare();
+      else if (res.sealStamped) audio.playSealComplete();
+      else if (res.kind === 'found') audio.playFind(res.streak, res.wagered);
+      else if (res.kind === 'miss' || res.kind === 'rejected') audio.playMiss(res.crackedSeal);
+      else if (res.kind === 'timeout') audio.playTimeout();
+      hud.sync(state);
+    },
+    onActivateSeal() {
+      const res = activateVeritasSeal(state);
+      if (res.ok) audio.playWaxStamp();
       hud.sync(state);
     },
     onHint() {
@@ -58,6 +83,17 @@ function initAtelierVeritas() {
     },
     onToggleLoupe() {
       state.loupeActive = !state.loupeActive;
+      audio.playLensToggle();
+      hud.sync(state);
+    },
+    onToggleInkProof() {
+      state.inkProofMode = !state.inkProofMode;
+      if (state.inkProofMode && !state.loupeActive) state.loupeActive = true;
+      audio.playLensToggle();
+      hud.sync(state);
+    },
+    onToggleLedger() {
+      state.ledgerExpanded = !state.ledgerExpanded;
       hud.sync(state);
     },
     onToggleSound() {
@@ -71,12 +107,19 @@ function initAtelierVeritas() {
       hud.sync(state);
     },
     onRestart() {
-      startPlate(state, state.sceneIndex, state.modeId);
+      if (state.runKind === 'daily') startDailyProofCase(state, state.dailyEdition);
+      else if (state.runKind === 'endless') startEndlessRemix(state);
+      else startFolio(state, state.sceneIndex, { modeId: state.modeId, runKind: 'folio' });
       hud.sync(state);
     },
     onNextPlate() {
-      const next = (state.sceneIndex + 1) % state.scenes.length;
-      startPlate(state, next, state.modeId);
+      if (state.runKind === 'endless' && state.outcome === 'cleared') {
+        state.endlessStage += 1;
+        launchEndlessStage(state);
+      } else {
+        const next = (state.sceneIndex + 1) % state.scenes.length;
+        startFolio(state, next, { modeId: state.modeId, runKind: 'folio' });
+      }
       hud.sync(state);
     },
     onInspectBoard() {
@@ -92,99 +135,128 @@ function initAtelierVeritas() {
   const hud = createHudController(renderer, callbacks);
   const input = attachInputControllers({ state, leftCanvas, rightCanvas, callbacks });
 
-  // Apply optional URL preview parameters for QA & deterministic screenshot verification
-  applyPreviewParams(state, hud);
+  const isShotMode = applyShotPreview(state, hud);
 
-  if (state.screen === 'atlas') {
-    hud.renderAtlasCards(state);
-  }
+  if (state.screen === 'atlas') hud.renderAtlasCards(state);
   hud.sync(state);
 
-  // Expose minimal read/QA handle for automated testing
-  window.__ATELIER_VERITAS__ = { state, scenes: SCENES, startPlate: callbacks.onSelectPlate };
+  window.__ATELIER_VERITAS__ = { state, scenes: SCENES, callbacks };
 
   let lastTs = performance.now();
   function frame(now) {
-    const dt = (now - lastTs) / 1000;
+    const dt = isShotMode ? 0 : (now - lastTs) / 1000;
     lastTs = now;
 
     input.updateKeyboardCursor(dt);
     stepSimulation(state, dt, audio);
-    renderer.render(state, now / 1000);
+    renderer.render(state, isShotMode ? 2.4 : now / 1000);
     hud.sync(state);
-
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
 
-function applyPreviewParams(state, hud) {
+// Deterministic ?shot= staging for reproducible visual QA & screenshots (fixed calendar seed 2026-12-16)
+function applyShotPreview(state, hud) {
   const params = new URLSearchParams(window.location.search);
-  const view = params.get('view');
-  if (!view) return;
+  const shot = params.get('shot');
+  if (!shot) return false;
 
-  if (view === 'atlas') {
-    // Show sample earned progress in atlas preview if requested
-    const demoStars = params.get('demoProgress') === '1';
-    if (demoStars) {
-      state.progress.chapters['greenhouse'] = { stars: 3, bestScore: 2680, foundCount: 6 };
-      state.progress.chapters['watchmaker'] = { stars: 3, bestScore: 3420, foundCount: 8 };
-      state.progress.chapters['harbor-cafe'] = { stars: 2, bestScore: 2890, foundCount: 9 };
+  state.dailyEdition = '2026-12-16';
+
+  if (shot === 'atlas') {
+    const demo = [
+      ['greenhouse', 3, 3840, 12, 1],
+      ['watchmaker', 3, 4620, 12, 2],
+      ['harbor-cafe', 3, 4210, 12, 1],
+      ['conservatory', 2, 3590, 12, 1],
+      ['lighthouse', 3, 4890, 12, 2],
+      ['kyoto-printshop', 3, 5120, 12, 2],
+    ];
+    for (const [id, stars, bestScore, foundCount, seals] of demo) {
+      state.progress.chapters[id] = { stars, bestScore, foundCount, seals };
     }
+    state.progress.endlessBest = 14850;
     state.screen = 'atlas';
+    state.sceneIndex = 0;
     hud.renderAtlasCards(state);
-    return;
+    return true;
   }
 
-  const plateIdx = Math.max(0, Math.min(SCENES.length - 1, Number(params.get('plate') ?? 1)));
-  const modeId = params.get('mode') || 'classic';
-  startPlate(state, plateIdx, modeId);
+  const plateIdx = Math.max(0, Math.min(SCENES.length - 1, Number(params.get('plate') ?? 0)));
+  const modeId = params.get('mode') || 'press';
+  startFolio(state, plateIdx, { modeId, runKind: 'folio' });
 
-  const scene = getActiveScene(state);
-  const foundCount = Math.max(0, Math.min(scene.differences.length, Number(params.get('found') ?? 0)));
+  const diffs = getActiveDifferences(state);
+  const foundCount = Math.max(0, Math.min(diffs.length, Number(params.get('found') ?? 4)));
+  const wagerStartAt = params.has('wagerAt') ? Number(params.get('wagerAt')) : -1;
+
   for (let i = 0; i < foundCount; i++) {
-    const d = scene.differences[i];
+    state.elapsedSec = 9 + i * 11;
+    if (i === wagerStartAt) activateVeritasSeal(state);
+    const d = diffs[i];
     evaluateInspectionClick(state, d.x, d.y, 'right');
     state.foundMeta[d.id].animProgress = 1;
   }
+
+  if (params.get('wager') === '1' && !state.wagerActive) {
+    activateVeritasSeal(state);
+  }
+
   state.particles = [];
   state.floatingTexts = [];
 
   if (params.has('time')) {
     state.timeRemaining = Math.max(1, Number(params.get('time')));
   }
+
   if (params.get('hint') === '1') {
-    triggerCompassHint(state);
-    if (state.activeHint) state.activeHint.age = 1.4;
-  }
-  if (params.get('loupe') === '1') {
-    const target = scene.differences[foundCount] || scene.differences[0];
-    state.loupeActive = true;
-    state.cursor.x = target.x;
-    state.cursor.y = target.y;
-    state.cursor.activePanel = 'right';
-    state.cursor.visible = true;
-  } else if (params.get('cursor') === '1') {
-    const target = scene.differences[foundCount] || scene.differences[0];
-    state.cursor.x = target.x;
-    state.cursor.y = target.y;
-    state.cursor.activePanel = 'right';
-    state.cursor.visible = true;
+    const hintIdx = params.has('hintIdx') ? Number(params.get('hintIdx')) : foundCount;
+    const hTarget = diffs[hintIdx] || diffs[foundCount];
+    if (hTarget) {
+      state.hintsRemaining = Math.max(1, state.hintsRemaining - 1);
+      state.activeHint = {
+        diffId: hTarget.id,
+        x: hTarget.x + 12,
+        y: hTarget.y - 10,
+        radius: Math.max(46, hTarget.r + 22),
+        age: 1.8,
+        maxAge: 9.5,
+      };
+    }
   }
 
-  if (view === 'report') {
-    for (const d of scene.differences) {
+  if (params.get('loupe') === '1') {
+    const loupeIdx = params.has('loupeIdx') ? Number(params.get('loupeIdx')) : foundCount;
+    const target = diffs[loupeIdx] || diffs[0];
+    state.loupeActive = true;
+    state.inkProofMode = params.get('inkproof') === '1';
+    state.cursor.x = target.x;
+    state.cursor.y = target.y;
+    state.cursor.activePanel = 'right';
+    state.cursor.visible = true;
+    if (state.inkProofMode) {
+      const pt = PROOF_TYPES[target.type] || PROOF_TYPES.type;
+      state.loupeCallout = `${pt.short} · ${target.label}`;
+    }
+  }
+
+  if (params.get('ledger') === '1') {
+    state.ledgerExpanded = true;
+  }
+
+  if (shot === 'report') {
+    for (const d of diffs) {
       if (!state.foundIds.includes(d.id)) {
-        state.foundIds.push(d.id);
-        state.foundMeta[d.id] = { order: state.foundIds.length, foundAtSec: 64, animProgress: 1 };
+        state.elapsedSec += 10;
+        evaluateInspectionClick(state, d.x, d.y, 'right');
+        state.foundMeta[d.id].animProgress = 1;
       }
     }
-    state.streak = Math.min(scene.differences.length, 6);
-    state.maxStreak = state.streak;
-    state.score = 2240;
-    state.timeRemaining = Number(params.get('time') ?? 74);
-    finalizePlate(state, 'cleared');
+    finalizeFolio(state, 'cleared');
   }
+
+  return true;
 }
 
 initAtelierVeritas();

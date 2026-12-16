@@ -3,42 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Atelier Veritas — Spot the Difference</title>
+  <title>Atelier Veritas — Counterfeit Press Spot the Difference</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Top Archival HUD -->
+    <!-- Compact Archival Press HUD -->
     <header id="hud-bar" class="hud-bar">
       <div class="hud-group hud-left">
-        <button id="btn-atlas" class="hud-btn hud-btn-ghost" title="Return to Case Atlas (Esc)">
-          <span class="btn-icon">&#9776;</span>
+        <button id="btn-atlas" class="hud-btn hud-btn-ghost" title="Folio Atlas (Esc)">
           <span class="btn-label">ATLAS</span>
         </button>
         <div class="scene-identity">
           <div class="scene-kicker">
-            <span id="hud-plate-num">PLATE II</span>
-            <span id="hud-difficulty" class="diff-badge tier-standard">STANDARD</span>
-            <span id="hud-mode" class="mode-badge">CLASSIC</span>
+            <span id="hud-plate-num">PLATE I</span>
+            <span id="hud-mode" class="mode-badge">DEADLINE PRESS</span>
           </div>
-          <h1 id="hud-scene-title" class="scene-title">The Watchmaker's Atelier</h1>
+          <h1 id="hud-scene-title" class="scene-title">Sunlit Botanist's Greenhouse</h1>
         </div>
       </div>
 
       <div class="hud-group hud-center-counter" aria-live="polite">
         <div class="counter-top">
-          <span id="hud-found-text" class="counter-found">0 / 8 FOUND</span>
+          <span id="hud-found-text" class="counter-found">4/12 FOUND</span>
           <span class="counter-sep">&middot;</span>
-          <span id="hud-remaining-text" class="counter-remaining">8 REMAINING</span>
+          <span id="hud-remaining-text" class="counter-remaining">8 LEFT</span>
         </div>
-        <div id="hud-pips" class="pip-row" aria-label="Differences found progress"></div>
+        <div id="hud-pips" class="pip-row" aria-label="Anomalies found progress"></div>
       </div>
 
       <div class="hud-group hud-timer-wrap" id="hud-timer-box">
         <div class="timer-top">
-          <span class="timer-label" id="hud-timer-label">TIME LEFT</span>
-          <span id="hud-timer-text" class="timer-digits">02:45</span>
+          <span class="timer-label" id="hud-timer-label">PRESS CLOCK</span>
+          <span id="hud-timer-text" class="timer-digits">02:30</span>
           <span id="hud-low-time-pill" class="low-time-pill hidden">LOW TIME</span>
+          <span id="hud-strikes" class="strikes-row hidden" title="Ironman Mistake Strikes"></span>
         </div>
         <div class="timer-track">
           <div id="hud-timer-fill" class="timer-fill"></div>
@@ -48,113 +47,145 @@
       <div class="hud-group hud-right">
         <div class="score-block">
           <div class="score-value" id="hud-score">0 <span class="score-unit">PTS</span></div>
-          <div class="streak-value" id="hud-streak">STREAK &times;1</div>
+          <div class="streak-value" id="hud-streak">&times;1 STREAK</div>
         </div>
-        <button id="btn-hint" class="hud-btn hud-btn-gold" title="Compass Hint (H)">
-          <span class="btn-label">HINT</span>
-          <span class="key-cap">H</span>
-          <span id="hud-hint-count" class="badge-count">3</span>
-          <span id="hud-hint-cooldown" class="cooldown-bar"></span>
+        <button id="btn-seal" class="hud-btn hud-btn-seal" title="Activate 3x Veritas Seal Wager at 3x streak (W)">
+          <span class="wax-dot"></span>
+          <span id="seal-label" class="btn-label">SEAL (0/3)</span>
+          <span class="key-cap">W</span>
         </button>
-        <button id="btn-loupe" class="hud-btn" title="Toggle Dual Magnifier Loupe (Z or Right-Click)">
+        <button id="btn-loupe" class="hud-btn" title="2.25x Brass Proofing Loupe (Z or Right-Click)">
           <span class="btn-label">LOUPE</span>
           <span class="key-cap">Z</span>
         </button>
-        <button id="btn-sound" class="hud-btn hud-btn-icon" title="Toggle Sound (M)" aria-label="Toggle Sound">&#128266;</button>
+        <button id="btn-inkproof" class="hud-btn hud-btn-cyan" title="CMYK Ink-Proof Filter inside Loupe (F)">
+          <span class="btn-label">INK</span>
+          <span class="key-cap">F</span>
+        </button>
+        <button id="btn-hint" class="hud-btn hud-btn-gold" title="Compass Hint Beacon (H)">
+          <span class="btn-label">HINT</span>
+          <span id="hud-hint-count" class="badge-count">3</span>
+          <span id="hud-hint-cooldown" class="cooldown-bar"></span>
+        </button>
+        <button id="btn-ledger" class="hud-btn" title="Verification Ledger Timeline (C)">
+          <span class="btn-label">LOG</span>
+          <span class="key-cap">C</span>
+        </button>
+        <button id="btn-sound" class="hud-btn hud-btn-icon" title="Sound (M)" aria-label="Toggle Sound">&#128266;</button>
         <button id="btn-pause" class="hud-btn hud-btn-icon" title="Pause (P)" aria-label="Pause">&#10074;&#10074;</button>
       </div>
     </header>
 
-    <!-- Main Side-by-Side Plate Stage -->
+    <!-- Active 3x Veritas Seal Wager Banner (Docked cleanly above plates, never overlapping art) -->
+    <div id="wager-strip" class="wager-strip hidden">
+      <span class="wager-wax-badge">WAX SEAL</span>
+      <span id="wager-strip-text">3&times; VERITAS SEAL WAGER ACTIVE</span>
+    </div>
+
+    <!-- Main Dual-Plate Ligne Claire Stage -->
     <main id="stage-frame" class="stage-frame">
       <div class="urgency-vignette" aria-hidden="true"></div>
 
       <div class="plates-grid" id="plates-grid">
         <section class="plate-card" id="plate-left-card">
           <div class="plate-header">
-            <span class="plate-tag">PLATE A &middot; ORIGINAL ARCHIVE</span>
+            <span class="plate-tag">PLATE A &middot; MASTER PROOF</span>
             <span class="plate-coord" id="coord-readout-left">X 300 &middot; Y 240</span>
           </div>
           <div class="plate-canvas-wrap">
-            <canvas id="canvas-left" width="600" height="480" aria-label="Original scene plate"></canvas>
-            <div class="corner-ornament tl"></div>
-            <div class="corner-ornament tr"></div>
-            <div class="corner-ornament bl"></div>
-            <div class="corner-ornament br"></div>
+            <canvas id="canvas-left" width="1200" height="960" aria-label="Master proof plate"></canvas>
           </div>
         </section>
 
         <div class="plate-divider" aria-hidden="true">
           <div class="divider-line"></div>
-          <div class="divider-seal" id="divider-seal">VS</div>
+          <div class="divider-seal">AV</div>
           <div class="divider-line"></div>
         </div>
 
         <section class="plate-card" id="plate-right-card">
           <div class="plate-header">
-            <span class="plate-tag">PLATE B &middot; ALTERED COPY</span>
-            <span class="plate-hint-note">CLICK EITHER PLATE TO MARK ANOMALIES</span>
+            <span class="plate-tag">PLATE B &middot; COUNTERFEIT PRESS COPY</span>
+            <span class="plate-hint-note" id="plate-right-meta">CLICK EITHER PLATE &middot; [Z] 2.25&times; LOUPE &middot; [F] INK-PROOF</span>
           </div>
           <div class="plate-canvas-wrap">
-            <canvas id="canvas-right" width="600" height="480" aria-label="Altered scene plate"></canvas>
-            <div class="corner-ornament tl"></div>
-            <div class="corner-ornament tr"></div>
-            <div class="corner-ornament bl"></div>
-            <div class="corner-ornament br"></div>
+            <canvas id="canvas-right" width="1200" height="960" aria-label="Counterfeit press copy plate"></canvas>
           </div>
         </section>
       </div>
     </main>
 
-    <!-- Bottom Discovery & Controls Strip -->
+    <!-- Compact Editorial Footer Bar -->
     <footer id="footer-bar" class="footer-bar">
       <div id="discovery-toast" class="discovery-toast">
-        <span class="toast-badge" id="toast-badge">INSPECT</span>
-        <span id="toast-message">Compare Plate A and Plate B side by side. Click any anomaly on either plate, or press Z for dual loupe &amp; H for compass hint.</span>
+        <span class="toast-badge" id="toast-badge">PROOF</span>
+        <span id="toast-message">Compare Master Plate A and Press Copy B. Click anomalies, [Z] 2.25&times; Loupe, [F] Ink-Proof, [W] 3&times; Seal.</span>
       </div>
       <div class="footer-meta">
-        <span id="footer-accuracy">ACCURACY 100%</span>
+        <span id="footer-accuracy">100% ACC</span>
         <span class="meta-dot">&bull;</span>
-        <span id="footer-mistakes">MISSES 0</span>
+        <span id="footer-seals">SEALS 0</span>
         <span class="meta-dot">&bull;</span>
-        <span class="controls-mini"><kbd>WASD</kbd>/<kbd>Arrows</kbd>+<kbd>Space</kbd> &middot; <kbd>Z</kbd> Loupe &middot; <kbd>H</kbd> Hint &middot; <kbd>R</kbd> Retry</span>
+        <span class="controls-mini"><kbd>Z</kbd> Loupe &middot; <kbd>F</kbd> Ink &middot; <kbd>W</kbd> Seal &middot; <kbd>H</kbd> Hint &middot; <kbd>C</kbd> Ledger &middot; <kbd>[</kbd><kbd>]</kbd> Plates</span>
       </div>
     </footer>
 
-    <!-- Case Atlas Overlay (Title & Chapter Selection) -->
+    <!-- Docked Verification Ledger Timeline (C) -->
+    <section id="ledger-bar" class="ledger-bar hidden" aria-label="Verification Ledger Timeline">
+      <div class="ledger-bar-head">
+        <span id="ledger-meta" class="ledger-bar-meta">VERIFICATION LEDGER &middot; 0/12 &middot; 100% ACC</span>
+        <span class="ledger-bar-hint">Press <kbd>C</kbd> to collapse</span>
+      </div>
+      <div id="ledger-items" class="ledger-items"></div>
+    </section>
+
+    <!-- 4x3 Ligne Claire Folio Atlas Overlay -->
     <div id="overlay-atlas" class="overlay-screen">
       <div class="atlas-panel">
         <div class="atlas-hero">
           <div class="atlas-brand">
             <div class="brand-seal">AV</div>
             <div>
-              <div class="brand-eyebrow">CURATED VISUAL INSPECTION ARCHIVE &middot; 6 ORIGINAL PLATES &middot; 55 ANOMALIES</div>
+              <div class="brand-eyebrow">12 LIGNE CLAIRE PLATES &middot; 144 ANOMALIES &middot; 6 PROOF TYPES</div>
               <h2 class="brand-title">ATELIER VERITAS</h2>
             </div>
           </div>
+
           <div class="mode-selector" id="mode-selector" role="group" aria-label="Inspection Mode">
-            <button class="mode-pill active" data-mode="classic">
-              <strong>CLASSIC</strong>
-              <span>Timed &middot; 3 Hints</span>
-            </button>
-            <button class="mode-pill" data-mode="expert">
-              <strong>EXPERT BLITZ</strong>
-              <span>Tight Clock &middot; 1 Hint &middot; 1.5&times;</span>
-            </button>
             <button class="mode-pill" data-mode="zen">
-              <strong>ZEN ARCHIVE</strong>
-              <span>No Timer &middot; Relaxed</span>
+              <strong>ARCHIVIST ZEN</strong>
+              <span>Untimed &middot; Relaxed</span>
+            </button>
+            <button class="mode-pill active" data-mode="press">
+              <strong>DEADLINE PRESS</strong>
+              <span>Timed &middot; 3&times; Seal Wager</span>
+            </button>
+            <button class="mode-pill" data-mode="ironman">
+              <strong>IRONMAN</strong>
+              <span>3 Strikes &middot; 1.5&times; Score</span>
             </button>
           </div>
+        </div>
+
+        <div class="special-editions-row">
+          <button id="btn-daily-case" class="special-card special-daily" type="button">
+            <span class="special-tag">DAILY PROOF CASE</span>
+            <strong class="special-title">Catch the Daily Counterfeit Edition</strong>
+            <span id="daily-edition-label" class="special-meta">EDITION #2026-12-16 &middot; 10 CURATED ANOMALIES</span>
+          </button>
+          <button id="btn-endless-remix" class="special-card special-endless" type="button">
+            <span class="special-tag">ENDLESS FOLIO REMIX</span>
+            <strong class="special-title">Procedural 12-Plate Press Gauntlet</strong>
+            <span id="endless-best-label" class="special-meta">SEEDED 12-PLATE CIRCUIT &middot; TIGHTENING CLOCK</span>
+          </button>
         </div>
 
         <div id="atlas-grid" class="atlas-grid"></div>
 
         <div class="atlas-footer">
-          <div class="atlas-stats" id="atlas-stats">TOTAL PROGRESS: 0 / 55 ANOMALIES CATALOGUED &middot; 0 / 18 STARS</div>
-          <div class="atlas-actions">
-            <span class="atlas-keys">Mouse Click &middot; Right-Click / <kbd>Z</kbd> Dual Loupe &middot; <kbd>H</kbd> Compass Hint &middot; <kbd>WASD</kbd>+<kbd>Space</kbd> Keyboard</span>
-            <button id="btn-play-featured" class="primary-cta">BEGIN INSPECTION</button>
+          <div class="atlas-stats" id="atlas-stats">CATALOGUED: 0 / 144 ANOMALIES &middot; 0 VERITAS SEALS</div>
+          <div class="atlas-keys">
+            Click / <kbd>Arrows</kbd>+<kbd>Space</kbd> &middot; <kbd>Z</kbd> 2.25&times; Loupe &middot; <kbd>F</kbd> Ink-Proof &middot; <kbd>W</kbd> 3&times; Seal &middot; <kbd>H</kbd> Hint &middot; <kbd>C</kbd> Ledger &middot; <kbd>1</kbd>-<kbd>=</kbd> Plates
           </div>
         </div>
       </div>
@@ -163,69 +194,55 @@
     <!-- Pause Overlay -->
     <div id="overlay-pause" class="overlay-modal hidden">
       <div class="modal-card modal-compact">
-        <div class="modal-eyebrow">INSPECTION PAUSED</div>
-        <h2 class="modal-title" id="pause-scene-name">The Watchmaker's Atelier</h2>
-        <p class="modal-subtitle">Plates are veiled while the clock is halted.</p>
+        <div class="modal-eyebrow">PRESS HALTED</div>
+        <h2 class="modal-title" id="pause-scene-name">Plate I</h2>
+        <p class="modal-subtitle">Both folio plates are veiled while the press clock is stopped.</p>
         <div class="modal-actions">
           <button id="btn-resume" class="primary-cta">RESUME [P]</button>
-          <button id="btn-pause-restart" class="secondary-cta">RESTART PLATE [R]</button>
-          <button id="btn-pause-atlas" class="secondary-cta">CASE ATLAS</button>
+          <button id="btn-pause-restart" class="secondary-cta">RESTART [R]</button>
+          <button id="btn-pause-atlas" class="secondary-cta">FOLIO ATLAS</button>
         </div>
       </div>
     </div>
 
-    <!-- End-of-Plate Inspection Report Modal -->
+    <!-- Press Proof Results Timeline Modal -->
     <div id="overlay-report" class="overlay-modal hidden">
       <div class="modal-card report-card">
         <div class="report-header">
           <div>
-            <div class="modal-eyebrow" id="report-eyebrow">INSPECTION COMPLETE</div>
-            <h2 class="modal-title" id="report-title">Plate II Cleared!</h2>
+            <div class="modal-eyebrow" id="report-eyebrow">PRESS PROOF VERIFIED</div>
+            <h2 class="modal-title" id="report-title">Plate Cleared!</h2>
           </div>
           <div id="report-stars" class="stars-row" aria-label="Star rating"></div>
         </div>
 
         <div class="report-metrics">
-          <div class="metric-tile">
-            <span class="metric-label">FOUND</span>
-            <strong class="metric-val" id="rep-found">8 / 8</strong>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-label">TIME LEFT</span>
-            <strong class="metric-val" id="rep-time">01:12</strong>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-label">ACCURACY</span>
-            <strong class="metric-val" id="rep-accuracy">94%</strong>
-          </div>
-          <div class="metric-tile">
-            <span class="metric-label">MAX STREAK</span>
-            <strong class="metric-val" id="rep-streak">&times;5</strong>
-          </div>
-          <div class="metric-tile metric-highlight">
-            <span class="metric-label">TOTAL SCORE</span>
-            <strong class="metric-val" id="rep-score">3,420</strong>
-          </div>
+          <div class="metric-tile"><span class="metric-label">VERIFIED</span><strong class="metric-val" id="rep-found">12 / 12</strong></div>
+          <div class="metric-tile"><span class="metric-label">ACCURACY</span><strong class="metric-val" id="rep-accuracy">100%</strong></div>
+          <div class="metric-tile"><span class="metric-label">BEST STREAK</span><strong class="metric-val" id="rep-streak">&times;8</strong></div>
+          <div class="metric-tile"><span class="metric-label">GOLD SEALS</span><strong class="metric-val" id="rep-seals">2</strong></div>
+          <div class="metric-tile metric-highlight"><span class="metric-label">SCORE</span><strong class="metric-val" id="rep-score">5,120</strong></div>
         </div>
 
+        <div id="report-categories" class="report-categories"></div>
+
         <div class="ledger-section">
-          <div class="ledger-heading">CATALOGUED ANOMALIES LEDGER</div>
+          <div class="ledger-heading">PRESS PROOF CHRONOLOGICAL TIMELINE</div>
           <ul id="report-ledger" class="anomaly-ledger"></ul>
         </div>
 
         <div class="modal-actions">
           <button id="btn-report-next" class="primary-cta">NEXT PLATE &rarr;</button>
           <button id="btn-report-inspect" class="secondary-cta">INSPECT BOARD</button>
-          <button id="btn-report-replay" class="secondary-cta">REPLAY PLATE</button>
-          <button id="btn-report-atlas" class="secondary-cta">CASE ATLAS</button>
+          <button id="btn-report-replay" class="secondary-cta">REPLAY</button>
+          <button id="btn-report-atlas" class="secondary-cta">FOLIO ATLAS</button>
         </div>
       </div>
     </div>
 
-    <!-- Floating Return-to-Report Pill when inspecting completed board -->
     <div id="inspect-banner" class="inspect-banner hidden">
-      <span>INSPECTION REVIEW MODE &mdash; ALL ANOMALIES MARKED</span>
-      <button id="btn-show-report" class="hud-btn hud-btn-gold">SHOW REPORT</button>
+      <span>BOARD INSPECTION MODE &mdash; ALL PROOF STAMPS VISIBLE</span>
+      <button id="btn-show-report" class="hud-btn hud-btn-gold">PRESS REPORT</button>
       <button id="btn-inspect-next" class="hud-btn">NEXT PLATE &rarr;</button>
     </div>
   </div>

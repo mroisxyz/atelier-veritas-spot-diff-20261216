@@ -1,7 +1,10 @@
 // Refined museum HUD, 3x3 live-rendered Folio Atlas, collapsible Verification Ledger & Results Timeline.
 
 import { DIFF_CATEGORIES, FOCUS_WAGER, MODES, TIERS } from './config.js';
-import { getAccuracy, getMode, getScene } from './state.js';
+
+const getScene = (s) => s.scenes[s.sceneIndex] || s.scenes[0];
+const getMode = (s) => MODES[s.modeId] || MODES.classic;
+const getAccuracy = (s) => (s.hits + s.misses === 0 ? 100 : Math.round((s.hits / (s.hits + s.misses)) * 100));
 
 export function formatClock(sec) {
   const s = Math.max(0, Math.ceil(sec));

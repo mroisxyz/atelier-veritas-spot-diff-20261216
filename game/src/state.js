@@ -52,6 +52,7 @@ export function createGameState() {
 
     wager: { active: false, progress: 0 },
     loupeActive: false,
+    blinkActive: false,
     loupeLabel: null,
     cursor: { x: 300, y: 240, active: false, panel: 'left' },
 

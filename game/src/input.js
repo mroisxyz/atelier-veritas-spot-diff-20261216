@@ -49,6 +49,7 @@ export function bindControls({ state, canvasA, canvasB, onInspect, onHint, onWag
       return;
     }
     if (k === 'z') onToggleLoupe();
+    else if (k === 'b') { state.blinkActive = !state.blinkActive; if (state.blinkActive) { state.loupeActive = true; state.cursor.active = true; } }
     else if (k === 'h') onHint();
     else if (k === 'f') onWager();
     else if (k === 'c') onToggleLedger();

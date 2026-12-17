@@ -55,11 +55,11 @@ export class PlateRenderer {
   draw(state, nowMs) {
     this.ensureSceneCache(state);
     const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.006);
-    this._drawPanel(this.ctxA, this.baseA, state, pulse, false);
-    this._drawPanel(this.ctxB, this.baseB, state, pulse, true);
+    this._drawPanel(this.ctxA, this.baseA, state, pulse, false, nowMs);
+    this._drawPanel(this.ctxB, this.baseB, state, pulse, true, nowMs);
   }
 
-  _drawPanel(ctx, base, state, pulse, isRight) {
+  _drawPanel(ctx, base, state, pulse, isRight, nowMs = 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, base.width, base.height);
     ctx.drawImage(base, 0, 0);
@@ -83,9 +83,10 @@ export class PlateRenderer {
       else this._drawMiss(ctx, fx);
     }
 
-    // 4. Synchronized 2.4x Crystal Optical Glass Loupe
+    // 4. Synchronized 2.5x Crystal Optical Glass Loupe (+ optional Blink Comparator)
     if (state.loupeActive && state.cursor.active) {
-      this._drawOpticalLoupe(ctx, base, state.cursor.x, state.cursor.y, isRight, state.loupeLabel);
+      const altBase = isRight && state.blinkActive && Math.floor(nowMs / 280) % 2 === 1 ? this.baseA : base;
+      this._drawOpticalLoupe(ctx, altBase, state.cursor.x, state.cursor.y, isRight, state.loupeLabel, state.blinkActive);
     } else if (state.cursor.active && state.status === 'playing' && !state.atlasOpen) {
       this._drawCrosshair(ctx, state.cursor.x, state.cursor.y);
     }
@@ -209,7 +210,7 @@ export class PlateRenderer {
     ctx.restore();
   }
 
-  _drawOpticalLoupe(ctx, base, cx, cy, isRight, label) {
+  _drawOpticalLoupe(ctx, base, cx, cy, isRight, label, blink = false) {
     const r = LOUPE.radius;
     const zoom = LOUPE.zoom;
     const lx = Math.max(r + 10, Math.min(SCENE_W - r - 10, cx));
@@ -262,7 +263,7 @@ export class PlateRenderer {
     ctx.fillStyle = '#fff5dc';
     ctx.font = '800 9px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${zoom.toFixed(1)}× LOUPE`, lx, ly + r + 1);
+    ctx.fillText(blink && isRight ? 'BLINK 2.5×' : `${zoom.toFixed(1)}× LOUPE`, lx, ly + r + 1);
 
     // Optional clean inspection callout above Plate B loupe
     if (isRight && label) {

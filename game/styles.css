@@ -77,10 +77,10 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .found-label { color: var(--emerald); }
 .rem-label { color: var(--gold); }
 .dot { color: var(--gold-dim); opacity: 0.65; }
-.pips { display: flex; gap: 4px; justify-content: center; }
+.pips { display: flex; gap: 3px; justify-content: center; }
 .pip {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   border: 1.5px solid rgba(214, 176, 102, 0.42);
   background: rgba(255, 255, 255, 0.04);
